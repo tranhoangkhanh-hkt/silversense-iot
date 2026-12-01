@@ -1,0 +1,151 @@
+# SilverSense: Interface contracts
+
+> Đây là **bản thỏa thuận chung** giữa firmware (Huy), gateway/cloud (Khánh) và báo cáo (Như Ý).
+> Mọi tên key, tên lệnh, định dạng gói tin **phải khớp chính xác** (phân biệt hoa/thường).
+> Muốn đổi gì thì sửa file này trước, báo cả nhóm, rồi mới sửa code.
+
+---
+
+## 1. Danh sách feature (F-code dùng xuyên suốt báo cáo, video, bảng tự đánh giá)
+
+| F | Feature (mô tả kiểm chứng được) | Thiết bị | Mã điểm |
+|---|---|---|---|
+| F01 | Đo nhiệt độ, độ ẩm, ánh sáng mỗi 10 s; hiển thị trên dashboard CoreIOT | room-node | T11 |
+| F02 | Phản ứng nóng 2 mức: `temperature > temp_warm` → bật quạt mini đầu giường; `> temp_hot` → bật relay "quạt trần" + alarm | room-node, actuator-node, RuleChain | T12, T13, T15 |
+| F03 | Đèn ngủ tự động: `light < light_night` **và** có `motion` → bật relay "đèn ngủ" | room-node, actuator-node, RuleChain | T12, T15 |
+| F04 | Nhắc thuốc: đến giờ (`pill_schedule`) → servo nhả thuốc + LCD + đèn vàng; bấm nút remote xác nhận → `pill_taken`; quá `pill_window_min` → `pill_missed` + alarm | room-node, gateway | T08, T12, T13 |
+| F05 | An toàn nhà tắm: siêu âm phát hiện có người; ở lâu hơn `bathroom_limit_min` → `bathroom_alert` + alarm | room-node, gateway | T08, T13 |
+| F06 | SOS: bấm nút SOS trên remote IR → alarm CRITICAL + Telegram | room-node, RuleChain | T12, T13 |
+| F07 | Dashboard cho người nhà: xem trạng thái, lịch sử, alarm; điều khiển quạt/đèn từ xa | CoreIOT | T11 |
+| F08 | Điều khiển tại chỗ không cần Internet: web trên actuator-node + 4 nút bấm trên mạch | actuator-node | T07 |
+| F09 | Gateway cục bộ: chuyển dữ liệu/lệnh giữa actuator-node và CoreIOT; actuator-node là child device của gateway | gateway, bridge-node | T08, T15, T06 |
+| F10 | Giao diện gateway cho người chăm sóc + demo panel (tua giờ, nhảy giờ) | gateway | T10 |
+| F11 | AI phát hiện bất thường thói quen (`late_wakeup`, `low_activity`, `long_bathroom`) và gửi lên CoreIOT | gateway | T09 |
+| F12 | Cập nhật firmware room-node từ xa qua CoreIOT | room-node | T14 |
+| F13 | Trợ lý Telegram: "How is Mom today?" → LLM trả lời từ dữ liệu trong ngày | gateway | N01 |
+
+---
+
+## 2. Device trên CoreIOT
+
+| Tên device (chính xác) | Loại | Kết nối |
+|---|---|---|
+| `ss-room-node` | thường | MQTT trực tiếp, token riêng |
+| `ss-gateway` | tick **Is gateway** | MQTT, token riêng |
+| `ss-actuator-node` | child của `ss-gateway` | được tạo tự động khi gateway gửi `v1/gateway/connect` |
+
+MQTT topic chuẩn của ThingsBoard/CoreIOT:
+- Telemetry: `v1/devices/me/telemetry`
+- Attributes: `v1/devices/me/attributes` (nhận shared attribute ở cùng topic)
+- RPC xuống: `v1/devices/me/rpc/request/{id}` → **bắt buộc trả lời** `v1/devices/me/rpc/response/{id}`
+- Gateway API: `v1/gateway/connect`, `v1/gateway/telemetry`, `v1/gateway/attributes`, `v1/gateway/rpc`
+
+---
+
+## 3. `ss-room-node`
+
+**Telemetry**: môi trường gửi mỗi 10 s; các key đánh dấu ⚡ gửi **ngay khi đổi**.
+
+| Key | Kiểu | Ý nghĩa |
+|---|---|---|
+| `temperature` | float °C | DHT20 (đã lọc) |
+| `humidity` | float % | DHT20 |
+| `light` | int 0–100 | % sáng (100 = sáng nhất) `[VERIFY chiều tăng/giảm ở lab]` |
+| `motion` ⚡ | bool | PIR |
+| `distance_cm` | float | siêu âm (đã lọc) |
+| `bathroom_occupied` ⚡ | bool | `distance_cm < bathroom_presence_cm` |
+| `bedside_fan` ⚡ | int 0–100 | tốc độ quạt mini |
+| `pill_taken` ⚡ | int `1` | sự kiện: đã bấm xác nhận uống thuốc |
+| `sos` ⚡ | int `1` | sự kiện: bấm SOS |
+
+Firmware version: ThingsBoard SDK tự gửi `current_fw_title`, `current_fw_version`, `fw_state` khi làm OTA (T14).
+
+**Shared attributes** (đặt trên CoreIOT, firmware/RuleChain đọc):
+
+| Key | Mặc định | Dùng ở |
+|---|---|---|
+| `temp_warm` | 30 | RuleChain (F02) |
+| `temp_hot` | 33 | RuleChain (F02) |
+| `light_night` | 20 | RuleChain (F03) |
+| `bathroom_presence_cm` | 50 | firmware (F05) |
+
+**RPC nhận** (`method` → `params` → trả lời):
+
+| method | params | Firmware làm gì | response |
+|---|---|---|---|
+| `dispensePill` | `{}` | servo quay nhả thuốc, LCD "Uong thuoc", LED vàng | `{"ok":true}` |
+| `showMessage` | `{"l1":"...","l2":"..."}` | in 2 dòng LCD (≤16 ký tự, không dấu) | `{"ok":true}` |
+| `setStatus` | `{"color":"green"\|"yellow"\|"red"\|"blue"}` | đổi màu NeoPixel | `{"ok":true}` |
+| `setBedsideFan` | `{"speed":0..100}` | PWM quạt mini | `{"speed":N}` |
+| `setClock` | `{"epoch":1765000000,"scale":120}` | lưu giờ ảo để LCD hiển thị | `{"ok":true}` |
+
+Màu NeoPixel: xanh lá = bình thường, vàng = tới giờ thuốc, đỏ = alarm/SOS, xanh dương = đang OTA.
+
+---
+
+## 4. `ss-gateway`
+
+**Telemetry** (gateway tính ra, theo **giờ ảo**):
+
+| Key | Kiểu | Ý nghĩa |
+|---|---|---|
+| `virtual_time` | string `"HH:MM"` | giờ ảo hiện tại |
+| `pill_missed` | int `1` | sự kiện quên thuốc (F04) |
+| `bathroom_duration_s` | int | thời gian ở nhà tắm lần gần nhất (F05) |
+| `bathroom_alert` | int `1` | sự kiện ở quá lâu (F05) |
+| `activity_level` | int | số lần có motion trong giờ ảo vừa qua |
+| `anomaly_score` | float | điểm bất thường (z-score lớn nhất) (F11) |
+| `anomaly_type` | string | `late_wakeup` / `low_activity` / `long_bathroom` / `none` |
+| `daily_summary` | string | tóm tắt ngày cho N01 |
+
+**Shared attributes**: `demo_mode` (bool), `time_scale` (1/60/120), `pill_schedule` (`"07:00,12:00,19:00"`), `pill_window_min` (30), `bathroom_limit_min` (20), `wakeup_limit` (`"08:00"`).
+
+**RPC nhận**: `demoJump {"hhmm":"05:55"}`, `setTimeScale {"scale":120}`.
+
+---
+
+## 5. `ss-actuator-node` (child của gateway)
+
+| Telemetry | Kiểu | | RPC | params | response |
+|---|---|---|---|---|---|
+| `ceiling_fan` | bool | | `setCeilingFan` | `{"on":true}` | `{"ceiling_fan":true}` |
+| `night_light` | bool | | `setNightLight` | `{"on":true}` | `{"night_light":true}` |
+| `button` | int 1–4 | sự kiện nhấn nút tay | `getState` | `{}` | `{"ceiling_fan":..,"night_light":..}` |
+
+Relay: CH1 = quạt trần, CH2 = đèn ngủ, CH3/CH4 dự phòng.
+
+---
+
+## 6. Serial JSON (bridge-node ↔ gateway, hoặc actuator-node ↔ gateway khi fallback)
+
+- 115200 baud, UTF-8, **mỗi gói là 1 dòng JSON, kết thúc bằng `\n`**, tối đa 200 byte.
+- Trường `dev`: `"actuator"` (gateway ánh xạ sang tên CoreIOT `ss-actuator-node`) hoặc `"bridge"`.
+- **Định dạng giống hệt nhau dù đi qua bridge hay cắm thẳng**: đó là điều kiện để fallback chạy được.
+
+Thiết bị → gateway:
+```json
+{"dev":"actuator","type":"telemetry","data":{"ceiling_fan":true,"night_light":false}}
+{"dev":"actuator","type":"rpc_resp","id":12,"data":{"ceiling_fan":true}}
+{"dev":"bridge","type":"log","msg":"espnow tx_ok=120 tx_fail=2"}
+```
+Gateway → thiết bị:
+```json
+{"dev":"actuator","type":"rpc","id":12,"method":"setCeilingFan","params":{"on":true}}
+```
+
+Luồng RPC đầy đủ: dashboard/RuleChain → CoreIOT → `v1/gateway/rpc` `{"device":"ss-actuator-node","data":{"id":12,"method":"setCeilingFan","params":{"on":true}}}` → gateway → serial (dòng ở trên) → actuator bật relay → `rpc_resp` → gateway publish `v1/gateway/rpc` `{"device":"ss-actuator-node","id":12,"data":{"ceiling_fan":true}}`.
+
+---
+
+## 7. ESP-NOW (actuator-node ↔ bridge-node, T06)
+
+- Kênh Wi-Fi cố định **1** cho cả hai (actuator phát SoftAP ở kênh 1; bridge đặt kênh 1).
+- Gửi **unicast** tới MAC của bên kia. MAC đọc ở lab (in ra Serial lúc khởi động), ghi vào `include/config.h` của từng node.
+- **Payload = nguyên văn dòng JSON ở §6** (không kèm `\n`, ≤200 byte < giới hạn 250 byte). Bridge chỉ chuyển tiếp nguyên văn, không dịch.
+- Độ tin cậy: dùng ACK tầng MAC có sẵn của ESP-NOW (callback gửi báo SUCCESS/FAIL). FAIL thì gửi lại tối đa 3 lần, cách nhau 50 ms. Đếm `tx_ok`, `tx_fail` để đo packet loss cho Ch.4.
+
+---
+
+## 8. Chân GPIO
+
+Mọi số chân chỉ nằm trong `firmware/<node>/include/pins.h`. **Không dùng macro `D3`, `A0`… trong code** (board file của repo mẫu dùng variant `m5stack_atoms3` nên các macro này sai với YoloUNO). Sửa ở lab thì chỉ sửa `pins.h`.

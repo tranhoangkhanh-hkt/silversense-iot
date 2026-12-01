@@ -1,0 +1,44 @@
+# SilverSense
+
+**A Privacy-First IoT System for Monitoring and Assisting Elderly People Living Alone**
+Course project, Internet of Things, HCMUT, Semester 261.
+
+> Work in progress. Full installation guide will match Chapter 6 of the report.
+
+## Repository structure
+
+```
+silversense-iot/
+├── firmware/
+│   ├── room-node/       # YoloUNO (ESP32-S3): sensors, LCD, servo, fan, OTA — direct MQTT to CoreIOT
+│   ├── actuator-node/   # YD-ESP32-C3: relays, buttons, local web server, ESP-NOW
+│   ├── bridge-node/     # QSZNTEC: ESP-NOW <-> USB serial bridge
+│   └── lab-tests/       # smoke tests: I2C scanner, GPIO finder, IR dump, relay test
+├── gateway/             # Python IoT gateway (PC): CoreIOT Gateway API, scheduler, AI, web UI
+├── sim/                 # Python device simulators (develop without hardware)
+├── ai/                  # synthetic data generator, anomaly model evaluation
+├── coreiot/             # exported dashboard and RuleChain JSON
+├── docs/                # contracts, plan, lab checklist, learning notes
+└── report/              # report sources and figures
+```
+
+## Secrets
+
+Never commit real tokens or passwords. Copy each `*.example` file and fill in your own values:
+
+- `firmware/room-node/include/secrets.example.h` → `secrets.h`
+- `firmware/actuator-node/include/secrets.example.h` → `secrets.h`
+- `gateway/.env.example` → `gateway/.env`
+
+## Team
+
+| Member | Student ID | Role |
+|---|---|---|
+| Trần Hoàng Khánh | 2352533 | Cloud, Gateway, AI, DevOps |
+| Võ Quang Huy | 2352416 | Firmware & hardware |
+| Trần Thanh Như Ý | 2353370 | Report, video, UX |
+
+## Acknowledgements
+
+Parts of the firmware are based on the course sample projects
+[nhanksd85/YoloUNO_PlatformIO](https://github.com/nhanksd85/YoloUNO_PlatformIO); reused parts are marked in the source and in the report.

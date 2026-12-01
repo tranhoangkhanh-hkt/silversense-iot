@@ -1,0 +1,36 @@
+# ---- Ghi chú nội bộ & tài liệu của thầy (không đẩy lên GitHub) ----
+CLAUDE.md
+CLAUDE.local.md
+.claude/
+Project_Annoucement_IoT.pdf
+IoTReport_Template.docx
+
+# ---- Bí mật: token, mật khẩu Wi-Fi, API key ----
+# Chỉ commit bản *.example (giá trị giả); bản thật mỗi người tự tạo trên máy mình.
+secrets.h
+.env
+*.pem
+*.key
+
+# ---- PlatformIO / firmware ----
+.pio/
+.vscode/
+!.vscode/extensions.json
+*.bin
+*.elf
+
+# ---- Python ----
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# ---- Dữ liệu sinh ra / log chạy thử ----
+gateway/logs/
+*.log
+
+# ---- Hệ điều hành / Office ----
+.DS_Store
+Thumbs.db
+~$*
