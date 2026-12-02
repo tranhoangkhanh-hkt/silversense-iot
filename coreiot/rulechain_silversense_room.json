@@ -11,7 +11,7 @@
     "firstRuleNodeId": null
   },
   "metadata": {
-    "version": 7,
+    "version": 12,
     "firstNodeIndex": 8,
     "nodes": [
       {
@@ -193,9 +193,14 @@
             "temp_hot",
             "light_night"
           ],
-          "serverAttributeNames": [],
+          "serverAttributeNames": [
+            "telegram_token",
+            "telegram_chat_id"
+          ],
           "latestTsKeyNames": [
-            "bedside_fan"
+            "bedside_fan",
+            "light",
+            "motion"
           ],
           "getLatestValueWithTs": false
         },
@@ -374,6 +379,194 @@
           "layoutX": 1935,
           "layoutY": 684
         }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.transform.TbTransformMsgNode",
+        "name": "Build Telegram message",
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "TBEL",
+          "jsScript": "return {msg: msg, metadata: metadata, msgType: msgType};",
+          "tbelScript": "var text;\r\nif (msg.cleared == true) {\r\n  text = \"✅ SilverSense: \" + msg.type + \" đã hết\\nThiết bị: \" + metadata.deviceName;\r\n} else {\r\n  var icon = msg.severity == \"CRITICAL\" ? \"🚨\" : \"⚠️\";\r\n  text = icon + \" SilverSense: \" + msg.type + \" (\" + msg.severity + \")\\nThiết bị: \" + metadata.deviceName;\r\n}\r\nreturn {msg: {chat_id: metadata.ss_telegram_chat_id, text: text}, metadata: metadata, msgType: msgType};"
+        },
+        "externalId": null,
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 2338,
+          "layoutY": 487
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.rest.TbRestApiCallNode",
+        "name": "Send Telegram",
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 3,
+        "configuration": {
+          "restEndpointUrlPattern": "https://api.telegram.org/bot${ss_telegram_token}/sendMessage",
+          "requestMethod": "POST",
+          "useSimpleClientHttpFactory": false,
+          "parseToPlainText": false,
+          "ignoreRequestBody": false,
+          "enableProxy": false,
+          "useSystemProxyProperties": false,
+          "proxyScheme": null,
+          "proxyHost": null,
+          "proxyPort": 0,
+          "proxyUser": null,
+          "proxyPassword": null,
+          "readTimeoutMs": 0,
+          "maxParallelRequestsCount": 0,
+          "headers": {
+            "Content-Type": "application/json"
+          },
+          "credentials": {
+            "type": "anonymous"
+          },
+          "maxInMemoryBufferSizeInKb": 256
+        },
+        "externalId": null,
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 2664,
+          "layoutY": 480
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.transform.TbTransformMsgNode",
+        "name": "Ceiling fan command",
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "TBEL",
+          "jsScript": "return {msg: msg, metadata: metadata, msgType: msgType};",
+          "tbelScript": "return {msg: {method: \"setCeilingFan\", params: {on: msg.cleared != true}}, metadata: metadata, msgType: msgType};"
+        },
+        "externalId": null,
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 2338,
+          "layoutY": 415
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.transform.TbTransformMsgNode",
+        "name": "Night light command",
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "TBEL",
+          "jsScript": "return {msg: msg, metadata: metadata, msgType: msgType};",
+          "tbelScript": "var light = msg.light;\r\nif (light == null && metadata.light != null) { light = parseFloat(metadata.light); }\r\nvar motion = false;\r\nif (msg.motion != null) { motion = msg.motion == true || msg.motion == \"true\"; }\r\nelse if (metadata.motion != null) { motion = metadata.motion == \"true\"; }\r\nvar want = null;\r\nif ((msg.light != null || msg.motion != null) && light != null && metadata.shared_light_night != null) {\r\n  var dark = light < parseFloat(metadata.shared_light_night);\r\n  if (dark && motion) { want = true; }\r\n  if (!dark) { want = false; }\r\n}\r\nreturn {msg: {method: \"setNightLight\", params: {on: want}}, metadata: metadata, msgType: msgType};"
+        },
+        "externalId": null,
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 1618,
+          "layoutY": 130
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.transform.TbChangeOriginatorNode",
+        "name": "To actuator",
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 0,
+        "configuration": {
+          "originatorSource": "RELATED",
+          "entityType": null,
+          "entityNamePattern": null,
+          "relationsQuery": {
+            "fetchLastLevelOnly": false,
+            "direction": "FROM",
+            "maxLevel": 1,
+            "filters": [
+              {
+                "relationType": "Controls",
+                "entityTypes": [
+                  "DEVICE"
+                ]
+              }
+            ]
+          }
+        },
+        "externalId": null,
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 2435,
+          "layoutY": 126
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.metadata.TbGetAttributesNode",
+        "name": "Actuator state",
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 1,
+        "configuration": {
+          "tellFailureIfAbsent": false,
+          "fetchTo": "METADATA",
+          "clientAttributeNames": [],
+          "sharedAttributeNames": [],
+          "serverAttributeNames": [],
+          "latestTsKeyNames": [
+            "ceiling_fan",
+            "night_light"
+          ],
+          "getLatestValueWithTs": false
+        },
+        "externalId": null,
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 2749,
+          "layoutY": 126
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.filter.TbJsFilterNode",
+        "name": "Actuator needs change?",
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "TBEL",
+          "jsScript": "return msg.temperature > 20;",
+          "tbelScript": "if (msg.params.on == null) return false;\r\nvar key = msg.method == \"setCeilingFan\" ? \"ceiling_fan\" : \"night_light\";\r\nvar wanted = msg.params.on ? \"true\" : \"false\";\r\nreturn wanted != metadata[key];"
+        },
+        "externalId": null,
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 3110,
+          "layoutY": 126
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.rpc.TbSendRPCRequestNode",
+        "name": "Send to actuator",
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 0,
+        "configuration": {
+          "timeoutInSeconds": 60
+        },
+        "externalId": null,
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 3468,
+          "layoutY": 125
+        }
       }
     ],
     "connections": [
@@ -448,6 +641,11 @@
         "type": "Success"
       },
       {
+        "fromIndex": 9,
+        "toIndex": 21,
+        "type": "Success"
+      },
+      {
         "fromIndex": 10,
         "toIndex": 11,
         "type": "True"
@@ -468,8 +666,63 @@
         "type": "Normal"
       },
       {
+        "fromIndex": 14,
+        "toIndex": 18,
+        "type": "Created"
+      },
+      {
+        "fromIndex": 14,
+        "toIndex": 20,
+        "type": "Created"
+      },
+      {
+        "fromIndex": 15,
+        "toIndex": 18,
+        "type": "Cleared"
+      },
+      {
+        "fromIndex": 15,
+        "toIndex": 20,
+        "type": "Cleared"
+      },
+      {
         "fromIndex": 16,
         "toIndex": 17,
+        "type": "True"
+      },
+      {
+        "fromIndex": 17,
+        "toIndex": 18,
+        "type": "Created"
+      },
+      {
+        "fromIndex": 18,
+        "toIndex": 19,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 20,
+        "toIndex": 22,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 21,
+        "toIndex": 22,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 22,
+        "toIndex": 23,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 23,
+        "toIndex": 24,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 24,
+        "toIndex": 25,
         "type": "True"
       }
     ],

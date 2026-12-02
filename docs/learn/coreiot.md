@@ -58,3 +58,28 @@ Save Timeseries ─Success→ ① Get thresholds (originator attributes: shared 
 - Create alarm khi alarm cùng type đang active → chỉ *cập nhật*, không tạo dòng mới.
 
 **Lỗi đã gặp**: tên key / alarm type / nhãn **phân biệt hoa thường và sai thì không báo lỗi** (`beside_fan`, `High Temperature` vs `High temperature`). Luôn copy từ `docs/contracts.md`. Sửa node xong phải bấm **✓ Apply changes** ở góc dưới phải. Kẹt thì bật **Debug** trên node → tab **Events**.
+
+## K5: Alarm → Telegram (T13)
+
+- Bot tạo bằng **@BotFather**; token để trong `gateway/.env` (`TELEGRAM_BOT_TOKEN`). Người dùng phải bấm **Start** với bot trước thì bot mới có **chat id** để nhắn lại.
+- `python gateway/telegram_setup.py`: kiểm tra bot, lấy chat id, gửi tin thử, lưu `telegram_token` + `telegram_chat_id` thành **server attribute** của `ss-room-node`.
+- RuleChain: node ① lấy thêm server attributes (vào metadata thành `ss_telegram_token`, `ss_telegram_chat_id`) → Create alarm **Created** / Clear alarm **Cleared** → `Build Telegram message` (transform thành `{chat_id, text}`) → `Send Telegram` (REST API call `POST https://api.telegram.org/bot${ss_telegram_token}/sendMessage`).
+- Vì sao dùng nhãn **Created**: chỉ bật khi alarm *mới*, nên mỗi sự cố chỉ 1 tin (chống spam).
+- Vì sao token để ở server attribute: file RuleChain export lên GitHub chỉ có `${ss_telegram_token}`, không có token thật.
+- Notification center của CoreIOT không có kênh Telegram, nên dùng REST API call.
+
+## K6b: RuleChain điều khiển thiết bị con qua gateway (F02 mức 2, F03, T12 + T15)
+
+- **Relation** `ss-room-node` —**Controls**→ `ss-actuator-node`: khai báo "phòng này điều khiển thiết bị kia". RuleChain đi theo quan hệ này để tìm thiết bị nhận lệnh, không ghi cứng tên thiết bị (nhiều phòng thì mỗi phòng một relation).
+- Quạt trần bám theo **chuyển trạng thái của alarm**: High temperature **Created** → `setCeilingFan {on:true}`, **Cleared** → `{on:false}`. Mỗi lần đổi chỉ gửi 1 lệnh.
+- Đèn ngủ: mỗi tin có `light` hoặc `motion` → tối + có chuyển động thì bật, sáng thì tắt, tối mà không ai đi thì giữ nguyên.
+- **Change originator** (Related entity, From, Controls): đổi "người gửi" của tin nhắn từ room-node sang actuator, để node RPC gửi lệnh tới actuator. CoreIOT tự chuyển RPC qua `ss-gateway` vì actuator là con của gateway.
+- Trước khi gửi, lấy trạng thái hiện tại của actuator (`ceiling_fan`, `night_light`), chỉ gửi khi **cần đổi** (cùng ý tưởng với quạt đầu giường ở K4).
+
+```
+⑥ Created / ⑦ Cleared → ⑩ Ceiling fan command ─┐
+① Success → ⑪ Night light command ─────────────┤
+                                                └→ ⑫ To actuator (change originator) → ⑬ Actuator state → ⑭ Actuator needs change? ─True→ ⑮ RPC call request
+```
+
+**Lỗi đã gặp (03/12)**: script ⑪ viết gọn bằng toán tử 3 ngôi (`a != null ? a : b == "true"`) bị TBEL báo lỗi lúc chạy `expecting java.lang.Boolean but found java.lang.String`, nên **không lệnh đèn ngủ nào đi ra** và CoreIOT không hiện lỗi nếu chưa bật Debug. Cách tránh: trong TBEL viết `if { } else { }` đầy đủ, ép kiểu rõ (`parseFloat`, so sánh với `"true"`), và **bấm "Test script function"** trong cửa sổ sửa node (nhập msg/metadata mẫu) trước khi Apply. Metadata từ node *Originator attributes* luôn là **chuỗi** (`"5"`, `"false"`), còn `msg` giữ đúng kiểu JSON (số, bool).
