@@ -4,6 +4,7 @@ Local devices  <--serial/tcp JSON lines-->  this program  <--MQTT Gateway API-->
 - Upstream:   telemetry lines from actuator-node -> v1/gateway/telemetry (as child "ss-actuator-node")
 - Downstream: RPC from dashboard/RuleChain -> v1/gateway/rpc -> JSON line to the device -> reply back
 - If the link to the devices drops (cable pulled, simulator closed): children go offline, gateway retries.
+- Scheduler (K7): pills, bathroom, wake-up on a virtual clock; reads/commands ss-room-node via REST.
 
 Run:  python gateway/main.py        (TRANSPORT in gateway/.env chooses serial or simulator)
 """
@@ -17,6 +18,8 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 from coreiot_gateway import CoreIOTGateway
+from room_client import RoomClient
+from scheduler_service import SHARED_KEYS, SchedulerService
 from transport import open_transport
 
 log = logging.getLogger("gateway")
@@ -107,7 +110,15 @@ def main():
                              os.environ["GATEWAY_TOKEN"],
                              on_device_rpc=lambda *args: gateway.on_device_rpc(*args))
     gateway = Gateway(os.getenv("TRANSPORT", "tcp:localhost:7000"), coreiot)
+
+    room = RoomClient(os.environ["COREIOT_HOST"], os.environ["COREIOT_USERNAME"], os.environ["COREIOT_PASSWORD"],
+                      os.environ["ROOM_NODE_DEVICE_ID"])
+    scheduler = SchedulerService(room, coreiot.send_own_telemetry)
+    coreiot.on_attributes, coreiot.on_own_rpc = scheduler.on_attributes, scheduler.on_rpc
+    coreiot.shared_keys = SHARED_KEYS
+
     coreiot.start()
+    scheduler.start()
     try:
         gateway.run()
     except KeyboardInterrupt:

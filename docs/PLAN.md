@@ -46,7 +46,7 @@ Tổng kế hoạch là 12 điểm kỹ thuật, chỉ cần 8: các mục lõi 
 | [x] | K4 🏠 | RuleChain: ấm → `setBedsideFan`; nóng → `setCeilingFan` (child qua gateway); tối + motion → `setNightLight`; sos / pill_missed / bathroom → alarm | Đổi giá trị simulator → RPC tới đúng thiết bị | screenshot RuleChain | T12 |
 | [x] | K5 🏠 | Alarm → Telegram bot | Điện thoại nhận tin nhắn | screenshot | T13 |
 | [x] | K6 🏠 | Gateway lõi: transport (serial/tcp), Gateway MQTT API, `sim/actuator_sim.py` | actuator là child device; bấm dashboard → relay giả đổi → trạng thái lên lại | log 2 chiều | T08, T15 |
-| [ ] | K7 🏠 | Scheduler + virtual clock: thuốc → `dispensePill`, quá hạn → `pill_missed`, nhà tắm lâu, dậy muộn | Với ×120, `pill_missed` hiện ra trong khoảng 1 phút | log | T08 |
+| [x] | K7 🏠 | Scheduler + virtual clock: thuốc → `dispensePill`, quá hạn → `pill_missed`, nhà tắm lâu, dậy muộn | Với ×120, `pill_missed` hiện ra trong khoảng 1 phút | log | T08 |
 | [ ] | K8 🏠 | Web UI gateway (Flask): trạng thái, nút điều khiển, demo panel | Mở `localhost:5000` bấm được | screenshot | T10 |
 | [ ] | K9 🏠 | AI: sinh 30 ngày synthetic data có nhãn → z-score theo giờ → precision/recall → gửi `anomaly_*` | Có bảng metric + alarm `late_wakeup` | confusion matrix | T09 |
 | [ ] | K10 🏠 | N01: Telegram "How is Mom today?" → LLM tóm tắt `daily_summary` | Bot trả lời đúng ngữ cảnh | screenshot chat | N01 |

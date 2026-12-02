@@ -90,17 +90,24 @@ Màu NeoPixel: xanh lá = bình thường, vàng = tới giờ thuốc, đỏ = 
 | Key | Kiểu | Ý nghĩa |
 |---|---|---|
 | `virtual_time` | string `"HH:MM"` | giờ ảo hiện tại |
-| `pill_missed` | int `1` | sự kiện quên thuốc (F04) |
+| `pill_missed` | int `1` | sự kiện quên thuốc (F04), gửi kèm `pill_dose` |
+| `pill_dose` | string `"07:00"` | cữ thuốc bị quên |
 | `bathroom_duration_s` | int | thời gian ở nhà tắm lần gần nhất (F05) |
-| `bathroom_alert` | int `1` | sự kiện ở quá lâu (F05) |
-| `activity_level` | int | số lần có motion trong giờ ảo vừa qua |
+| `bathroom_alert` | int `1` | sự kiện ở quá lâu (F05), gửi kèm `bathroom_duration_s` lúc báo |
+| `wakeup_time` | string `"06:32"` | lần đầu có motion sau 04:00 (giờ ảo) |
+| `late_wakeup` | int `1` | qua `wakeup_limit` mà chưa có motion (luật cố định, khác với AI F11) |
+| `activity_level` | int | số lần có motion trong giờ ảo vừa qua (gửi mỗi đầu giờ ảo) |
 | `anomaly_score` | float | điểm bất thường (z-score lớn nhất) (F11) |
 | `anomaly_type` | string | `late_wakeup` / `low_activity` / `long_bathroom` / `none` |
 | `daily_summary` | string | tóm tắt ngày cho N01 |
 
 **Shared attributes**: `demo_mode` (bool), `time_scale` (1/60/120), `pill_schedule` (`"07:00,12:00,19:00"`), `pill_window_min` (30), `bathroom_limit_min` (20), `wakeup_limit` (`"08:00"`).
 
-**RPC nhận**: `demoJump {"hhmm":"05:55"}`, `setTimeScale {"scale":120}`.
+**RPC nhận**: `demoJump {"hhmm":"05:55"}` (nhảy **tới** HH:MM kế tiếp, không lùi), `setTimeScale {"scale":120}` (bật demo với tốc độ đó). Trả lời `{"virtual_time":"HH:MM","scale":120}`.
+
+`demo_mode = false` → gateway quay về giờ thật, ×1. Trạng thái demo chỉ nằm trong RAM của gateway; khởi động lại là về giờ thật.
+
+**Alarm** (rule chain `SilverSense Gateway`, gắn vào profile `ss-gateway`): `pill_missed` → **Pill missed** (MAJOR), `bathroom_alert` → **Long bathroom stay** (CRITICAL), `late_wakeup` → **Late wakeup** (MAJOR); mỗi alarm gửi Telegram. Alarm nằm trên device `ss-gateway`.
 
 ---
 

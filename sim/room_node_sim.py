@@ -102,6 +102,9 @@ class RoomNodeSim:
             self.send({"bedside_fan": self.bedside_fan})
             return {"speed": self.bedside_fan}
         if method == "setClock":
+            # the real LCD shows this virtual time; the sim just prints it
+            epoch, scale = params.get("epoch", time.time()), params.get("scale", 1)
+            print(f"[lcd ] virtual clock {time.strftime('%H:%M', time.localtime(epoch))} x{scale}")
             return {"ok": True}
         return {"error": f"unknown method {method}"}
 
