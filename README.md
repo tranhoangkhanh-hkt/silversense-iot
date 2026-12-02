@@ -1,5 +1,7 @@
 # SilverSense
 
+[![CI](https://github.com/tranhoangkhanh-hkt/silversense-iot/actions/workflows/ci.yml/badge.svg)](https://github.com/tranhoangkhanh-hkt/silversense-iot/actions/workflows/ci.yml)
+
 **A Privacy-First IoT System for Monitoring and Assisting Elderly People Living Alone**
 Course project, Internet of Things, HCMUT, Semester 261.
 

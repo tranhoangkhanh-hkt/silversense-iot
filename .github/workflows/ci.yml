@@ -1,0 +1,119 @@
+# SilverSense CI (K11): every push / pull request to main is checked automatically on GitHub's servers.
+#   gateway   : install gateway/requirements.txt, run all pytest tests, rerun the AI training + evaluation
+#   firmware  : build each firmware with PlatformIO (+ native unit tests) once its platformio.ini exists
+#   secrets   : scan the whole git history for leaked tokens/passwords (gitleaks)
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:            # "Run workflow" button on the Actions tab
+
+permissions:
+  contents: read                # least privilege: CI only reads the code
+
+concurrency:                    # a newer push cancels the older run of the same branch
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gateway:
+    name: Gateway + AI (pytest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: gateway/requirements.txt
+
+      - name: Install dependencies
+        run: pip install -r gateway/requirements.txt
+
+      - name: Unit tests (scheduler, web UI, AI, Telegram assistant)
+        run: python -m pytest gateway -q --junitxml=pytest-report.xml
+
+      - name: AI pipeline runs end to end (synthetic data -> train -> precision/recall)
+        run: |
+          python ai/synth.py
+          python ai/train_eval.py
+
+      - name: Keep test report and AI results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gateway-results
+          path: |
+            pytest-report.xml
+            ai/results/
+
+  firmware:
+    name: Firmware build (${{ matrix.node }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false          # one broken firmware must not hide the others' results
+      matrix:
+        node: [room-node, actuator-node, bridge-node]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Is there a PlatformIO project yet?
+        id: project
+        run: |
+          if [ -f "firmware/${{ matrix.node }}/platformio.ini" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::firmware/${{ matrix.node }} has no platformio.ini yet - build skipped"
+          fi
+
+      - uses: actions/setup-python@v5
+        if: steps.project.outputs.present == 'true'
+        with:
+          python-version: "3.12"
+
+      - name: Cache PlatformIO toolchains
+        if: steps.project.outputs.present == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: pio-${{ matrix.node }}-${{ hashFiles(format('firmware/{0}/platformio.ini', matrix.node)) }}
+
+      - name: Install PlatformIO
+        if: steps.project.outputs.present == 'true'
+        run: pip install platformio
+
+      - name: Dummy secrets (the real secrets.h is never committed)
+        if: steps.project.outputs.present == 'true'
+        run: |
+          f="firmware/${{ matrix.node }}/include/secrets.example.h"
+          if [ -f "$f" ]; then cp "$f" "firmware/${{ matrix.node }}/include/secrets.h"; fi
+
+      - name: Build all environments
+        if: steps.project.outputs.present == 'true'
+        run: pio run -d "firmware/${{ matrix.node }}"
+
+      - name: Native unit tests (logic without a board)
+        if: steps.project.outputs.present == 'true'
+        run: |
+          if grep -q '^\[env:native\]' "firmware/${{ matrix.node }}/platformio.ini"; then
+            pio test -d "firmware/${{ matrix.node }}" -e native
+          else
+            echo "::notice::no [env:native] in firmware/${{ matrix.node }} - native tests skipped"
+          fi
+
+  secrets:
+    name: Secret scan (gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0        # whole history: a token deleted later is still leaked
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
