@@ -108,8 +108,10 @@ Màu NeoPixel: xanh lá = bình thường, vàng = tới giờ thuốc, đỏ = 
 
 | Telemetry | Kiểu | | RPC | params | response |
 |---|---|---|---|---|---|
-| `ceiling_fan` | bool | | `setCeilingFan` | `{"on":true}` | `{"ceiling_fan":true}` |
-| `night_light` | bool | | `setNightLight` | `{"on":true}` | `{"night_light":true}` |
+| `ceiling_fan` | bool | | `setCeilingFan` | `{"on":true}` **hoặc** `true` trần | `{"ceiling_fan":true}` |
+| `night_light` | bool | | `setNightLight` | `{"on":true}` **hoặc** `true` trần | `{"night_light":true}` |
+
+> Firmware **phải nhận cả hai dạng params**: RuleChain gửi `{"on":true}`, còn widget công tắc / slider trên dashboard gửi giá trị trần (`true`, `60`). Một lệnh sai dạng không được làm treo hay khởi động lại mạch.
 | `button` | int 1–4 | sự kiện nhấn nút tay | `getState` | `{}` | `{"ceiling_fan":..,"night_light":..}` |
 
 Relay: CH1 = quạt trần, CH2 = đèn ngủ, CH3/CH4 dự phòng.

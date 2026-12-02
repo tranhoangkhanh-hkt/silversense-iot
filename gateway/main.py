@@ -1,0 +1,120 @@
+"""SilverSense IoT gateway (T08 + T15).
+
+Local devices  <--serial/tcp JSON lines-->  this program  <--MQTT Gateway API-->  CoreIOT
+- Upstream:   telemetry lines from actuator-node -> v1/gateway/telemetry (as child "ss-actuator-node")
+- Downstream: RPC from dashboard/RuleChain -> v1/gateway/rpc -> JSON line to the device -> reply back
+- If the link to the devices drops (cable pulled, simulator closed): children go offline, gateway retries.
+
+Run:  python gateway/main.py        (TRANSPORT in gateway/.env chooses serial or simulator)
+"""
+import json
+import logging
+import os
+import threading
+import time
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+from coreiot_gateway import CoreIOTGateway
+from transport import open_transport
+
+log = logging.getLogger("gateway")
+
+# short id used on the serial link  ->  (device name on CoreIOT, device profile)
+DEVICES = {"actuator": ("ss-actuator-node", "ss-actuator")}
+NAME_TO_SHORT = {name: short for short, (name, _) in DEVICES.items()}
+
+
+class Gateway:
+    def __init__(self, transport_spec: str, coreiot: CoreIOTGateway):
+        self.transport_spec = transport_spec
+        self.coreiot = coreiot
+        self.link = None                     # current transport, None while disconnected
+        self.link_lock = threading.Lock()
+
+    # ---------------------------------------------------------------- upstream: device -> CoreIOT
+    def handle_line(self, line: str):
+        """Route one JSON line from a local device to the right Gateway API call."""
+        try:
+            msg = json.loads(line)
+        except json.JSONDecodeError:
+            log.warning("ignored non-JSON line: %r", line)   # boot messages, debug prints...
+            return
+        kind, short = msg.get("type"), msg.get("dev")
+        if kind == "log":
+            log.info("[%s] %s", short, msg.get("msg"))
+            return
+        if short not in DEVICES:
+            log.warning("unknown device %r in %s", short, msg)
+            return
+        name, dev_type = DEVICES[short]
+        if name not in self.coreiot.online:
+            self.coreiot.connect_device(name, dev_type)
+        if kind == "telemetry":
+            self.coreiot.send_telemetry(name, msg.get("data", {}))
+        elif kind == "rpc_resp":
+            self.coreiot.reply_rpc(name, msg.get("id"), msg.get("data", {}))
+
+    # ---------------------------------------------------------------- downstream: CoreIOT -> device
+    def on_device_rpc(self, name: str, rpc_id, method: str, params):
+        """Forward an RPC from CoreIOT to the device as one JSON line (contracts §6)."""
+        short = NAME_TO_SHORT.get(name)
+        with self.link_lock:
+            link = self.link
+        if short is None or link is None:
+            self.coreiot.reply_rpc(name, rpc_id, {"error": "device offline"})
+            return
+        link.send_line(json.dumps({"dev": short, "type": "rpc", "id": rpc_id, "method": method, "params": params}))
+
+    # ---------------------------------------------------------------- main loop
+    def run(self):
+        """Open the link, read lines forever; on any link error mark children offline and retry."""
+        while True:
+            try:
+                link = open_transport(self.transport_spec)
+            except (OSError, ValueError) as e:
+                log.warning("cannot open %s (%s), retry in 3 s", self.transport_spec, e)
+                time.sleep(3)
+                continue
+            log.info("local link open: %s", self.transport_spec)
+            with self.link_lock:
+                self.link = link
+            for name, dev_type in DEVICES.values():
+                self.coreiot.connect_device(name, dev_type)
+            try:
+                while True:
+                    line = link.read_line()
+                    if line:
+                        self.handle_line(line)
+            except OSError as e:                     # serial unplugged / simulator closed
+                log.warning("local link lost (%s)", e)
+            finally:
+                with self.link_lock:
+                    self.link = None
+                link.close()
+                for name, _ in DEVICES.values():
+                    self.coreiot.disconnect_device(name)
+            time.sleep(3)
+
+
+def main():
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s.%(msecs)03d %(name)-8s %(message)s",
+                        datefmt="%H:%M:%S")
+    load_dotenv(Path(__file__).with_name(".env"))
+    gateway = None
+    coreiot = CoreIOTGateway(os.environ["COREIOT_HOST"], int(os.getenv("COREIOT_MQTT_PORT", "1883")),
+                             os.environ["GATEWAY_TOKEN"],
+                             on_device_rpc=lambda *args: gateway.on_device_rpc(*args))
+    gateway = Gateway(os.getenv("TRANSPORT", "tcp:localhost:7000"), coreiot)
+    coreiot.start()
+    try:
+        gateway.run()
+    except KeyboardInterrupt:
+        log.info("stopping")
+    finally:
+        coreiot.stop()
+
+
+if __name__ == "__main__":
+    main()
