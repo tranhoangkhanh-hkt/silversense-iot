@@ -3,3 +3,4 @@ requests>=2.31
 python-dotenv>=1.0
 pyserial>=3.5
 pytest>=8
+flask>=3.0

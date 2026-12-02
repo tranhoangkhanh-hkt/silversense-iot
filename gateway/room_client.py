@@ -45,6 +45,13 @@ class RoomClient:
         rows = [(p["ts"], key, p["value"]) for key, points in r.json().items() for p in points]
         return sorted(rows, key=lambda row: row[0])
 
+    def latest(self, keys: list[str]) -> dict:
+        """Latest value of each key: {"temperature": 27.3, ...} (for the web UI)."""
+        r = self._call("GET", f"/api/plugins/telemetry/DEVICE/{self.device_id}/values/timeseries",
+                       params={"keys": ",".join(keys), "useStrictDataTypes": "true"})
+        r.raise_for_status()
+        return {key: points[0]["value"] for key, points in r.json().items() if points}
+
     def rpc(self, method: str, params: dict):
         """Fire-and-forget command to the room-node (one-way RPC)."""
         r = self._call("POST", f"/api/plugins/rpc/oneway/{self.device_id}",

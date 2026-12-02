@@ -5,11 +5,13 @@ Local devices  <--serial/tcp JSON lines-->  this program  <--MQTT Gateway API-->
 - Downstream: RPC from dashboard/RuleChain -> v1/gateway/rpc -> JSON line to the device -> reply back
 - If the link to the devices drops (cable pulled, simulator closed): children go offline, gateway retries.
 - Scheduler (K7): pills, bathroom, wake-up on a virtual clock; reads/commands ss-room-node via REST.
+- Web UI (K8): http://localhost:5000 for the caregiver: status, fan/light switches, demo panel.
 
 Run:  python gateway/main.py        (TRANSPORT in gateway/.env chooses serial or simulator)
 """
 import json
 import logging
+import itertools
 import os
 import threading
 import time
@@ -20,6 +22,7 @@ from dotenv import load_dotenv
 from coreiot_gateway import CoreIOTGateway
 from room_client import RoomClient
 from scheduler_service import SHARED_KEYS, SchedulerService
+from web import start_web
 from transport import open_transport
 
 log = logging.getLogger("gateway")
@@ -35,6 +38,8 @@ class Gateway:
         self.coreiot = coreiot
         self.link = None                     # current transport, None while disconnected
         self.link_lock = threading.Lock()
+        self.state = {short: {} for short in DEVICES}   # last telemetry of each local device (web UI)
+        self.local_ids = itertools.count(1)
 
     # ---------------------------------------------------------------- upstream: device -> CoreIOT
     def handle_line(self, line: str):
@@ -55,9 +60,13 @@ class Gateway:
         if name not in self.coreiot.online:
             self.coreiot.connect_device(name, dev_type)
         if kind == "telemetry":
+            self.state[short].update(msg.get("data", {}))
             self.coreiot.send_telemetry(name, msg.get("data", {}))
         elif kind == "rpc_resp":
-            self.coreiot.reply_rpc(name, msg.get("id"), msg.get("data", {}))
+            if str(msg.get("id")).startswith("local-"):         # answer to a web UI command: stays local
+                log.info("local RPC reply %s: %s", msg.get("id"), msg.get("data"))
+            else:
+                self.coreiot.reply_rpc(name, msg.get("id"), msg.get("data", {}))
 
     # ---------------------------------------------------------------- downstream: CoreIOT -> device
     def on_device_rpc(self, name: str, rpc_id, method: str, params):
@@ -69,6 +78,22 @@ class Gateway:
             self.coreiot.reply_rpc(name, rpc_id, {"error": "device offline"})
             return
         link.send_line(json.dumps({"dev": short, "type": "rpc", "id": rpc_id, "method": method, "params": params}))
+
+    def send_local_rpc(self, short: str, method: str, params) -> bool:
+        """Command from the web UI straight down the local link: works even without Internet (T10).
+        The device's telemetry afterwards still goes up to CoreIOT, so the dashboard stays in sync."""
+        with self.link_lock:
+            link = self.link
+        if link is None or short not in DEVICES:
+            return False
+        rpc_id = f"local-{next(self.local_ids)}"
+        link.send_line(json.dumps({"dev": short, "type": "rpc", "id": rpc_id, "method": method, "params": params}))
+        log.info("local RPC %s -> %s: %s %s", rpc_id, short, method, params)
+        return True
+
+    @property
+    def link_up(self) -> bool:
+        return self.link is not None
 
     # ---------------------------------------------------------------- main loop
     def run(self):
@@ -119,6 +144,7 @@ def main():
 
     coreiot.start()
     scheduler.start()
+    start_web(gateway, scheduler, room, os.getenv("WEB_HOST", "127.0.0.1"), int(os.getenv("WEB_PORT", "5000")))
     try:
         gateway.run()
     except KeyboardInterrupt:

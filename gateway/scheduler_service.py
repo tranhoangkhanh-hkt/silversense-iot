@@ -4,7 +4,8 @@
   every 1 s  : read new room-node events from CoreIOT (motion, bathroom_occupied, pill_taken)
   every 10 s : publish virtual_time as ss-gateway telemetry (dashboard + demo video)
   on change  : shared attributes of ss-gateway (demo_mode, time_scale, pill_schedule, ...)
-  on RPC     : demoJump {"hhmm": "05:55"}, setTimeScale {"scale": 120}
+  on RPC     : demoJump {"hhmm": "05:55"}, setTimeScale {"scale": 120}, demoReal {} (back to real time)
+  status()   : snapshot for the web UI (K8)
 """
 import logging
 import queue
@@ -59,6 +60,9 @@ class SchedulerService:
                 scale = params.get("scale") if isinstance(params, dict) else params
                 self.time_scale, self.demo_mode = float(scale), True
                 self._apply_clock()
+            elif method == "demoReal":
+                self.demo_mode = False
+                self._apply_clock()
             else:
                 return {"error": f"unknown method {method}"}
             now = self.clock.hhmm()
@@ -69,7 +73,7 @@ class SchedulerService:
     def _apply_clock(self):
         if self.demo_mode:
             self.clock.set_scale(self.time_scale)
-        elif self.clock.scale != 1:
+        elif self.clock.scale != 1 or abs(self.clock.now() - time.time()) > 1:
             self.clock.reset_to_real()                      # demo off: back to real time
             self.scheduler.reset(self.clock.now())
         self._sync_room_clock()
@@ -77,6 +81,22 @@ class SchedulerService:
     def _sync_room_clock(self):
         """Tell the room-node the virtual time so its LCD shows the same clock."""
         self.rpc_queue.put(Rpc("setClock", {"epoch": int(self.clock.now()), "scale": self.clock.scale}))
+
+    def status(self) -> dict:
+        """Everything the web UI shows about time and today's routine (a copy, safe to send as JSON)."""
+        with self.lock:
+            vnow = self.clock.now()
+            settings = self.scheduler.settings
+            today = self.scheduler.day_log(vnow)
+            return {
+                "virtual_time": self.clock.hhmm(), "scale": self.clock.scale, "demo_mode": self.demo_mode,
+                "settings": {"pill_schedule": list(settings.pill_schedule), "pill_window_min": settings.pill_window_min,
+                             "bathroom_limit_min": settings.bathroom_limit_min, "wakeup_limit": settings.wakeup_limit},
+                "pill_due": self.scheduler.pill_due[0] if self.scheduler.pill_due else None,
+                "in_bathroom_min": round((vnow - self.scheduler.bath_start) / 60) if self.scheduler.bath_start else None,
+                "today": {"pills": dict(today["pills"]), "wakeup": today["wakeup"], "late_wakeup": today["late_wakeup"],
+                          "bathroom_visits": list(today["bathroom_visits"])},
+            }
 
     # ------------------------------------------------------------ actions
     def execute(self, actions: list):

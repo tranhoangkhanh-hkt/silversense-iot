@@ -103,7 +103,7 @@ Màu NeoPixel: xanh lá = bình thường, vàng = tới giờ thuốc, đỏ = 
 
 **Shared attributes**: `demo_mode` (bool), `time_scale` (1/60/120), `pill_schedule` (`"07:00,12:00,19:00"`), `pill_window_min` (30), `bathroom_limit_min` (20), `wakeup_limit` (`"08:00"`).
 
-**RPC nhận**: `demoJump {"hhmm":"05:55"}` (nhảy **tới** HH:MM kế tiếp, không lùi), `setTimeScale {"scale":120}` (bật demo với tốc độ đó). Trả lời `{"virtual_time":"HH:MM","scale":120}`.
+**RPC nhận**: `demoJump {"hhmm":"05:55"}` (nhảy **tới** HH:MM kế tiếp, không lùi), `setTimeScale {"scale":120}` (bật demo với tốc độ đó), `demoReal {}` (về giờ thật ×1). Trả lời `{"virtual_time":"HH:MM","scale":120}`.
 
 `demo_mode = false` → gateway quay về giờ thật, ×1. Trạng thái demo chỉ nằm trong RAM của gateway; khởi động lại là về giờ thật.
 

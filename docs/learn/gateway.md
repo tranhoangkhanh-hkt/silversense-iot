@@ -68,3 +68,27 @@ room-node ──MQTT──> CoreIOT ──REST (đọc lịch sử 1 s/lần)─
 **Đã kiểm chứng (03/12, ×120)**: `demoJump 06:55` → 07:00 `dispensePill` + LCD + đèn vàng → 07:30 `pill_missed` → 08:00 `late_wakeup` → vào nhà tắm 08:03, 08:23 `bathroom_alert` → 3 alarm trên `ss-gateway` + Telegram. `demoJump 11:58` → 12:00 nhắc thuốc → bấm `pill` → đèn xanh, không báo quên. Unit test: `python -m pytest gateway/tests -q` (11 test, thay cả ngày bằng vài mili-giây).
 
 **Lỗi đã gặp**: chạy 2 bản `gateway/main.py` (hoặc 2 room sim) cùng lúc → cùng client id/token → server đá nhau ra liên tục, log "connected" lặp mỗi giây. Chỉ chạy **một** bản mỗi chương trình.
+
+## K8: Web UI người chăm sóc + demo panel (T10)
+
+Mở `http://localhost:5000` khi `gateway/main.py` đang chạy (không cần chạy thêm gì). Dành cho **người chăm sóc tại chỗ**; người nhà ở xa dùng dashboard CoreIOT.
+
+| Khối trên trang | Lấy dữ liệu từ đâu | Ghi chú |
+|---|---|---|
+| Phòng của bà | REST CoreIOT (`room.latest`, cache 3 s) | Mất Internet → hiện "CoreIOT unreachable", phần còn lại vẫn chạy |
+| Điều khiển tại chỗ | `gateway.state` (telemetry actuator gần nhất) | Bấm → `send_local_rpc` → dòng JSON xuống link USB/ESP-NOW, id `local-N`; **không đi qua CoreIOT** nên chạy cả khi mất mạng. Telemetry sau đó vẫn lên CoreIOT nên dashboard đồng bộ |
+| Hôm nay | `scheduler.log` (K7) | Thuốc ✓ / ✗ quên / ⏳ chờ, giờ dậy, các lần vào nhà tắm |
+| Demo | `service.on_rpc` gọi trực tiếp | ×1 / ×60 / ×120, nhảy giờ, "Về giờ thật" (`demoReal`) |
+
+| File | Làm gì |
+|---|---|
+| `web.py` `create_app` | 4 route: `/` (trang), `GET /api/status`, `POST /api/actuator`, `POST /api/demo`; kiểm tra input, sai → 400, actuator mất kết nối → 503 |
+| `web.py` `start_web` | Chạy Flask trong một thread cạnh vòng lặp gateway |
+| `templates/index.html` | 1 trang HTML + JS thuần: 2 s hỏi `/api/status` một lần rồi vẽ lại; dùng `textContent` (không chèn HTML từ dữ liệu thiết bị) |
+| `main.py` `send_local_rpc`, `state`, `link_up` | Lệnh local + trạng thái cho web |
+| `scheduler_service.py` `status` | Ảnh chụp giờ ảo, cài đặt, nhật ký hôm nay (copy trong lock, an toàn đa luồng) |
+| `tests/test_web.py` | 10 test với gateway/room giả: status, mất Internet, lệnh local, input sai, demo |
+
+**Đã kiểm chứng (03/12)**: bấm Quạt trần → actuator sim bật (~1 ms qua TCP), dashboard CoreIOT cũng đổi; ×120 + 06:55 → "07:00 ⏳ chờ" → "✗ quên", nhà tắm đỏ sau 20 phút ảo; giao diện điện thoại (375 px) hiển thị đủ.
+
+**Giới hạn (ghi vào báo cáo)**: trang không có đăng nhập → mặc định chỉ nghe `127.0.0.1`; muốn mở bằng điện thoại cùng Wi-Fi thì đặt `WEB_HOST=0.0.0.0` trong `.env` (Windows sẽ hỏi mở firewall).
