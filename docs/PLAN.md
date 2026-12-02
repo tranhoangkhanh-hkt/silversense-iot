@@ -39,11 +39,11 @@ Tổng kế hoạch là 12 điểm kỹ thuật, chỉ cần 8: các mục lõi 
 
 | | ID | Việc | Xong khi | Bằng chứng báo cáo | Mã |
 |---|---|---|---|---|---|
-| [ ] | K0 🏠 | Khung repo, `.gitignore`, `secrets.example.h`, `.env.example`, **`docs/contracts.md`** (F-code, telemetry key, RPC, serial JSON, `pins.h`) | 2 bạn pull về và code song song theo contracts | — | — |
-| [ ] | K1 🏠 | Khảo sát CoreIOT: tạo 3 device + profile, lấy token; thử REST login + đọc telemetry; kiểm tra notification, customer | Script Python đọc được telemetry | — | T11 |
-| [ ] | K2 🏠 | `sim/room_node_sim.py`: gửi telemetry/event giả, trả lời RPC | Thấy dữ liệu ở Latest telemetry | log | T11 |
-| [ ] | K3 🏠 | Dashboard: biểu đồ, đồng hồ, bảng alarm, nút RPC, customer cho người nhà; export JSON vào `coreiot/` | Điều khiển được simulator từ dashboard | screenshot | T11 |
-| [ ] | K4 🏠 | RuleChain: ấm → `setBedsideFan`; nóng → `setCeilingFan` (child qua gateway); tối + motion → `setNightLight`; sos / pill_missed / bathroom → alarm | Đổi giá trị simulator → RPC tới đúng thiết bị | screenshot RuleChain | T12 |
+| [x] | K0 🏠 | Khung repo, `.gitignore`, `secrets.example.h`, `.env.example`, **`docs/contracts.md`** (F-code, telemetry key, RPC, serial JSON, `pins.h`) | 2 bạn pull về và code song song theo contracts | — | — |
+| [x] | K1 🏠 | Khảo sát CoreIOT: tạo 3 device + profile, lấy token; thử REST login + đọc telemetry; kiểm tra notification, customer | Script Python đọc được telemetry | — | T11 |
+| [x] | K2 🏠 | `sim/room_node_sim.py`: gửi telemetry/event giả, trả lời RPC | Thấy dữ liệu ở Latest telemetry | log | T11 |
+| [x] | K3 🏠 | Dashboard: biểu đồ, đồng hồ, bảng alarm, nút RPC, customer cho người nhà; export JSON vào `coreiot/` | Điều khiển được simulator từ dashboard | screenshot | T11 |
+| [x] | K4 🏠 | RuleChain: ấm → `setBedsideFan`; nóng → `setCeilingFan` (child qua gateway); tối + motion → `setNightLight`; sos / pill_missed / bathroom → alarm | Đổi giá trị simulator → RPC tới đúng thiết bị | screenshot RuleChain | T12 |
 | [ ] | K5 🏠 | Alarm → Telegram bot | Điện thoại nhận tin nhắn | screenshot | T13 |
 | [ ] | K6 🏠 | Gateway lõi: transport (serial/tcp), Gateway MQTT API, `sim/actuator_sim.py` | actuator là child device; bấm dashboard → relay giả đổi → trạng thái lên lại | log 2 chiều | T08, T15 |
 | [ ] | K7 🏠 | Scheduler + virtual clock: thuốc → `dispensePill`, quá hạn → `pill_missed`, nhà tắm lâu, dậy muộn | Với ×120, `pill_missed` hiện ra trong khoảng 1 phút | log | T08 |

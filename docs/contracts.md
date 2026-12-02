@@ -28,11 +28,11 @@
 
 ## 2. Device trên CoreIOT
 
-| Tên device (chính xác) | Loại | Kết nối |
-|---|---|---|
-| `ss-room-node` | thường | MQTT trực tiếp, token riêng |
-| `ss-gateway` | tick **Is gateway** | MQTT, token riêng |
-| `ss-actuator-node` | child của `ss-gateway` | được tạo tự động khi gateway gửi `v1/gateway/connect` |
+| Tên device (chính xác) | Device profile | Loại | Kết nối |
+|---|---|---|---|
+| `ss-room-node` | `ss-room` | thường | MQTT trực tiếp, token riêng |
+| `ss-gateway` | `ss-gateway` | tick **Is gateway** | MQTT, token riêng |
+| `ss-actuator-node` | `ss-actuator` | child của `ss-gateway` | tạo tự động khi gateway gửi `v1/gateway/connect` `{"device":"ss-actuator-node","type":"ss-actuator"}` (`type` = tên device profile) |
 
 MQTT topic chuẩn của ThingsBoard/CoreIOT:
 - Telemetry: `v1/devices/me/telemetry`
@@ -44,7 +44,7 @@ MQTT topic chuẩn của ThingsBoard/CoreIOT:
 
 ## 3. `ss-room-node`
 
-**Telemetry**: môi trường gửi mỗi 10 s; các key đánh dấu ⚡ gửi **ngay khi đổi**.
+**Telemetry**: môi trường gửi mỗi 10 s; các key đánh dấu ⚡ gửi **ngay khi đổi**. Lúc khởi động, firmware gửi một lần trạng thái ban đầu `{"motion":false,"bathroom_occupied":false,"bedside_fan":0}` để mọi key đều có sẵn trên server.
 
 | Key | Kiểu | Ý nghĩa |
 |---|---|---|
@@ -76,7 +76,7 @@ Firmware version: ThingsBoard SDK tự gửi `current_fw_title`, `current_fw_ver
 | `dispensePill` | `{}` | servo quay nhả thuốc, LCD "Uong thuoc", LED vàng | `{"ok":true}` |
 | `showMessage` | `{"l1":"...","l2":"..."}` | in 2 dòng LCD (≤16 ký tự, không dấu) | `{"ok":true}` |
 | `setStatus` | `{"color":"green"\|"yellow"\|"red"\|"blue"}` | đổi màu NeoPixel | `{"ok":true}` |
-| `setBedsideFan` | `{"speed":0..100}` | PWM quạt mini | `{"speed":N}` |
+| `setBedsideFan` | `{"speed":0..100}` **hoặc** chỉ một số `60` (widget slider gửi số trần) | PWM quạt mini | `{"speed":N}` |
 | `setClock` | `{"epoch":1765000000,"scale":120}` | lưu giờ ảo để LCD hiển thị | `{"ok":true}` |
 
 Màu NeoPixel: xanh lá = bình thường, vàng = tới giờ thuốc, đỏ = alarm/SOS, xanh dương = đang OTA.
