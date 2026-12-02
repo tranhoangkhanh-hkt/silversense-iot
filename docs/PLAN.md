@@ -33,7 +33,9 @@ Tổng kế hoạch là 12 điểm kỹ thuật, chỉ cần 8: các mục lõi 
 
 - [ ] **0a** Kiểm tra LMS: nhóm đã đăng ký chưa, mã nhóm, mã lớp (CC01/CC02), lịch demo/vấn đáp. Ai rảnh làm.
 - [ ] **0b** Huy: hỏi lịch lab thứ Sáu, xin mượn YoloUNO + kit OhStem, mạch YD-ESP32-C3, mạch QSZNTEC, adapter nguồn, cáp.
-- [ ] **0c** Khánh: email thầy các câu hỏi §14 (1–4) của context.
+- [ ] **0c** Khánh: email thầy hỏi: (1) "Templates" trong T11 có bắt buộc Solution template không; (2) dùng 2 mạch relay của lab làm node phụ có hợp lệ không; (3) T15 tự viết gateway theo Gateway MQTT API có được không; (4) synthetic data cho T09 và demo mode tua giờ có được chấp nhận nếu khai báo rõ.
+
+> **Trạng thái 03/12:** Khánh xong K0–K11 (chạy bằng simulator). Bàn giao firmware cho Huy: đọc [`HANDOVER.md`](HANDOVER.md).
 
 ## 5. Khánh (vai B: Cloud, Gateway, AI, DevOps)
 

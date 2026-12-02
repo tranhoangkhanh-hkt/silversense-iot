@@ -6,7 +6,7 @@
 #define WIFI_SSID        "your-wifi-or-hotspot"
 #define WIFI_PASSWORD    "your-wifi-password"
 
-#define COREIOT_HOST     "app.coreiot.io"   // [VERIFY] lấy đúng host từ Lab 1
+#define COREIOT_HOST     "app.coreiot.io"   // đã kiểm chứng (gateway + simulator chạy với host này)
 #define COREIOT_PORT     1883
 
 // Access token của device "ss-room-node" (CoreIOT → Devices → ss-room-node → Copy access token)

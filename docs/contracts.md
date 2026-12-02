@@ -22,7 +22,7 @@
 | F10 | Giao diện gateway cho người chăm sóc + demo panel (tua giờ, nhảy giờ) | gateway | T10 |
 | F11 | AI phát hiện bất thường thói quen (`late_wakeup`, `low_activity`, `long_bathroom`) và gửi lên CoreIOT | gateway | T09 |
 | F12 | Cập nhật firmware room-node từ xa qua CoreIOT | room-node | T14 |
-| F13 | Trợ lý Telegram: "How is Mom today?" → LLM trả lời từ dữ liệu trong ngày | gateway | N01 |
+| F13 | Trợ lý Telegram: "Hôm nay bà thế nào?" / "How is Grandma today?" → LLM trả lời từ dữ liệu trong ngày | gateway | N01 |
 
 ---
 
@@ -118,9 +118,11 @@ Màu NeoPixel: xanh lá = bình thường, vàng = tới giờ thuốc, đỏ = 
 |---|---|---|---|---|---|
 | `ceiling_fan` | bool | | `setCeilingFan` | `{"on":true}` **hoặc** `true` trần | `{"ceiling_fan":true}` |
 | `night_light` | bool | | `setNightLight` | `{"on":true}` **hoặc** `true` trần | `{"night_light":true}` |
-
-> Firmware **phải nhận cả hai dạng params**: RuleChain gửi `{"on":true}`, còn widget công tắc / slider trên dashboard gửi giá trị trần (`true`, `60`). Một lệnh sai dạng không được làm treo hay khởi động lại mạch.
 | `button` | int 1–4 | sự kiện nhấn nút tay | `getState` | `{}` | `{"ceiling_fan":..,"night_light":..}` |
+
+> Firmware **phải nhận cả hai dạng params**: RuleChain gửi `{"on":true}`, còn widget công tắc / slider trên dashboard gửi giá trị trần (`true`, `60`). Một lệnh sai dạng không được làm treo hay khởi động lại mạch. Method lạ → trả `{"error":"unknown method <tên>"}`.
+
+Gửi `{"ceiling_fan":..,"night_light":..}`: lúc khởi động, ngay khi relay đổi (do RPC, nút bấm hay web), và **mỗi 30 s** (heartbeat, giống `sim/actuator_sim.py`) để gateway biết mạch còn sống.
 
 Relay: CH1 = quạt trần, CH2 = đèn ngủ, CH3/CH4 dự phòng.
 

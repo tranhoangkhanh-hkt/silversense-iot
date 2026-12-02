@@ -7,6 +7,25 @@ Course project, Internet of Things, HCMUT, Semester 261.
 
 > Work in progress. Full installation guide will match Chapter 6 of the report.
 
+## Start here
+
+| Who | Read |
+|---|---|
+| New team member / firmware | [docs/HANDOVER.md](docs/HANDOVER.md) → [docs/contracts.md](docs/contracts.md) → [docs/hardware.md](docs/hardware.md) |
+| Plan and task status | [docs/PLAN.md](docs/PLAN.md) |
+| How each part works (oral exam notes) | [docs/learn/](docs/learn/) |
+
+## Status (3 Dec 2026)
+
+| Part | State |
+|---|---|
+| CoreIOT: devices, dashboard, rule chains, alarms, Telegram (T11–T13) | Done, tested with simulators |
+| Python gateway: Gateway API, scheduler + virtual clock, web UI (T08, T10, T15) | Done, tested with simulators |
+| AI routine anomaly detection (T09), LLM Telegram assistant (N01) | Done |
+| CI: tests, firmware builds, secret scanning | Done |
+| Firmware: room-node, actuator-node, bridge-node, OTA (T06, T07, T14) | Not started |
+| Lab bring-up, measurements, report, video | Not started |
+
 ## Repository structure
 
 ```
