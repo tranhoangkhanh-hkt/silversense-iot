@@ -97,8 +97,9 @@ Màu NeoPixel: xanh lá = bình thường, vàng = tới giờ thuốc, đỏ = 
 | `wakeup_time` | string `"06:32"` | lần đầu có motion sau 04:00 (giờ ảo) |
 | `late_wakeup` | int `1` | qua `wakeup_limit` mà chưa có motion (luật cố định, khác với AI F11) |
 | `activity_level` | int | số lần có motion trong giờ ảo vừa qua (gửi mỗi đầu giờ ảo) |
-| `anomaly_score` | float | điểm bất thường (z-score lớn nhất) (F11) |
-| `anomaly_type` | string | `late_wakeup` / `low_activity` / `long_bathroom` / `none` |
+| `anomaly_score` | float | điểm bất thường = z-score lớn nhất, ≥ 0 (F11); gửi mỗi 10 s thật |
+| `anomaly_type` | string | `late_wakeup` / `low_activity` / `long_bathroom` / `none`; **chỉ gửi khi đổi** (ngưỡng z > 3) |
+| `anomaly_info` | string | câu giải thích đi kèm `anomaly_type`, ví dụ "Dậy muộn bất thường (bà thường dậy 06:27 ± 11 phút), z = 4.2" |
 | `daily_summary` | string | tóm tắt ngày cho N01 |
 
 **Shared attributes**: `demo_mode` (bool), `time_scale` (1/60/120), `pill_schedule` (`"07:00,12:00,19:00"`), `pill_window_min` (30), `bathroom_limit_min` (20), `wakeup_limit` (`"08:00"`).
@@ -107,7 +108,7 @@ Màu NeoPixel: xanh lá = bình thường, vàng = tới giờ thuốc, đỏ = 
 
 `demo_mode = false` → gateway quay về giờ thật, ×1. Trạng thái demo chỉ nằm trong RAM của gateway; khởi động lại là về giờ thật.
 
-**Alarm** (rule chain `SilverSense Gateway`, gắn vào profile `ss-gateway`): `pill_missed` → **Pill missed** (MAJOR), `bathroom_alert` → **Long bathroom stay** (CRITICAL), `late_wakeup` → **Late wakeup** (MAJOR); mỗi alarm gửi Telegram. Alarm nằm trên device `ss-gateway`.
+**Alarm** (rule chain `SilverSense Gateway`, gắn vào profile `ss-gateway`): `pill_missed` → **Pill missed** (MAJOR), `bathroom_alert` → **Long bathroom stay** (CRITICAL), `late_wakeup` → **Late wakeup** (MAJOR); `anomaly_type` ≠ `none` → **Routine anomaly (AI)** (MAJOR), `anomaly_type = none` → clear alarm đó; mỗi alarm gửi Telegram (alarm AI chỉ gửi lúc Created/Cleared). Alarm nằm trên device `ss-gateway`.
 
 ---
 

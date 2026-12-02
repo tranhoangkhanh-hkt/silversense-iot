@@ -74,8 +74,10 @@ class Scheduler:
         self.log = {}                  # per virtual day: what happened (for the web UI, AI and the LLM bot)
 
     def day_log(self, vts: float) -> dict:
+        t = datetime.fromtimestamp(vts)
         return self.log.setdefault(day(vts), {"pills": {}, "wakeup": None, "late_wakeup": False,
-                                              "bathroom_visits": [], "activity": {}})
+                                              "bathroom_visits": [], "activity": {},
+                                              "since": t.hour * 60 + t.minute})   # when we started watching
 
     # ------------------------------------------------------------ input 1: room-node events
     def on_event(self, key: str, value, vts: float) -> list:

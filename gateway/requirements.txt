@@ -4,3 +4,5 @@ python-dotenv>=1.0
 pyserial>=3.5
 pytest>=8
 flask>=3.0
+numpy>=1.26        # ai/synth.py + test_anomaly.py
+matplotlib>=3.8    # ai/train_eval.py charts

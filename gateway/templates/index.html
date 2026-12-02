@@ -61,6 +61,7 @@
     <div class="row"><span>Thuốc</span><span class="val" id="pills">–</span></div>
     <div class="row"><span>Giờ dậy</span><span class="val" id="wakeup">–</span></div>
     <div class="row"><span>Nhà tắm</span><span class="val" id="visits">–</span></div>
+    <div class="row"><span>AI thói quen</span><span class="val" id="ai">–</span></div>
     <div class="muted" id="settings"></div>
   </section>
 
@@ -127,6 +128,11 @@ function render(s) {
       s.today.late_wakeup ? "bad" : s.today.wakeup ? "ok" : "");
   set("visits", s.today.bathroom_visits.length
       ? s.today.bathroom_visits.map(v => `${v.at} (${v.minutes}′)`).join(", ") : "chưa");
+  if (s.ai) {
+    const bad = s.ai.type && s.ai.type !== "none";
+    set("ai", (bad ? "⚠ " : "✓ ") + (s.ai.info || "đang học…") + ` (điểm ${s.ai.score})`, bad ? "bad" : "ok");
+    $("ai").style.textAlign = "right";
+  } else set("ai", "chưa có model (chạy ai/train_eval.py)", "muted");
   $("settings").textContent = `Ngưỡng: thuốc trễ > ${s.settings.pill_window_min}′ · nhà tắm > ${s.settings.bathroom_limit_min}′ · dậy trước ${s.settings.wakeup_limit}`;
 }
 

@@ -4,7 +4,8 @@
 2. Copy telegram_token / telegram_chat_id (server attributes) from ss-room-node to ss-gateway,
    so the gateway's alarms can be sent to Telegram too. Secrets stay on the server, never printed.
 3. Rule chain "SilverSense Gateway": save telemetry, deliver RPCs, and turn gateway events
-   (pill_missed, bathroom_alert, late_wakeup) into alarms + Telegram.
+   (pill_missed, bathroom_alert, late_wakeup) into alarms + Telegram;
+   AI verdict (anomaly_type, K9): create "Routine anomaly (AI)" alarm, clear it when back to "none".
 4. Use that rule chain for device profile ss-gateway.
 
 Run:  python coreiot/setup_gateway.py
@@ -28,7 +29,13 @@ EVENT_SWITCH = """var out = [];
 if (msg.pill_missed == 1) { out.add("Pill missed"); }
 if (msg.bathroom_alert == 1) { out.add("Long bathroom"); }
 if (msg.late_wakeup == 1) { out.add("Late wakeup"); }
+if (msg.anomaly_type != null) {
+  if (msg.anomaly_type == "none") { out.add("AI normal"); } else { out.add("AI anomaly"); }
+}
 return out;"""
+
+AI_ALARM = "Routine anomaly (AI)"
+AI_DETAILS = 'return {info: "AI: " + msg.anomaly_info + " (" + msg.anomaly_type + ", điểm " + msg.anomaly_score + ")"};'
 
 TELEGRAM_TEXT = """var text;
 if (msg.cleared == true) {
@@ -106,6 +113,22 @@ def build_chain_metadata() -> tuple[list, list]:
         connections += [{"fromIndex": 5, "toIndex": idx, "type": relation},
                         {"fromIndex": idx, "toIndex": telegram_text, "type": "Created"},
                         {"fromIndex": idx, "toIndex": telegram_text, "type": "Updated"}]
+    # AI verdict: one alarm, created when the type leaves "none" and cleared when it returns.
+    # Only "Created"/"Cleared" go to Telegram (not "Updated"), so a changing score does not spam the family.
+    ai_cfg = {**alarm_cfg, "alarmType": AI_ALARM, "severity": "MAJOR", "alarmDetailsBuildTbel": AI_DETAILS}
+    nodes.append(node("action.TbCreateAlarmNode", "AI anomaly alarm", ai_cfg, 1500, 50 + len(ALARMS) * 100))
+    ai_create = len(nodes) - 1
+    nodes.append(node("action.TbClearAlarmNode", "Clear AI anomaly",
+                      {**cfg("Clear high temperature"), "alarmType": AI_ALARM}, 1500, 50 + (len(ALARMS) + 1) * 100))
+    ai_clear = len(nodes) - 1
+    telegram_text = len(nodes)
+    for c in connections:                                   # Telegram node index moved by the 2 new nodes
+        if c["toIndex"] == telegram_text - 2:
+            c["toIndex"] = telegram_text
+    connections += [{"fromIndex": 5, "toIndex": ai_create, "type": "AI anomaly"},
+                    {"fromIndex": ai_create, "toIndex": telegram_text, "type": "Created"},
+                    {"fromIndex": 5, "toIndex": ai_clear, "type": "AI normal"},
+                    {"fromIndex": ai_clear, "toIndex": telegram_text, "type": "Cleared"}]
     nodes.append(node("transform.TbTransformMsgNode", "Build Telegram message",
                       {"scriptLang": "TBEL", "tbelScript": TELEGRAM_TEXT,
                        "jsScript": "return {msg: msg, metadata: metadata, msgType: msgType};"}, 1800, 150))

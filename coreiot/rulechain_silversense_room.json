@@ -11,7 +11,7 @@
     "firstRuleNodeId": null
   },
   "metadata": {
-    "version": 12,
+    "version": 13,
     "firstNodeIndex": 8,
     "nodes": [
       {
@@ -470,8 +470,8 @@
         "externalId": null,
         "additionalInfo": {
           "description": "",
-          "layoutX": 1618,
-          "layoutY": 130
+          "layoutX": 1617,
+          "layoutY": 125
         }
       },
       {
