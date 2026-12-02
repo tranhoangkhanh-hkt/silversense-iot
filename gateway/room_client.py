@@ -52,6 +52,22 @@ class RoomClient:
         r.raise_for_status()
         return {key: points[0]["value"] for key, points in r.json().items() if points}
 
+    def find_device(self, name: str) -> str:
+        """UUID of a device by its name (e.g. "ss-gateway")."""
+        r = self._call("GET", "/api/tenant/devices", params={"deviceName": name})
+        r.raise_for_status()
+        return r.json()["id"]["id"]
+
+    def active_alarms(self, device_ids: list[str]) -> list[str]:
+        """Names of the alarms still active on these devices: ["SOS (CRITICAL)", ...] (for the Telegram bot)."""
+        names = []
+        for device in device_ids:
+            r = self._call("GET", f"/api/alarm/DEVICE/{device}", params={
+                "searchStatus": "ACTIVE", "pageSize": 20, "page": 0, "sortProperty": "createdTime", "sortOrder": "DESC"})
+            r.raise_for_status()
+            names += [f"{a['type']} ({a['severity']})" for a in r.json()["data"]]
+        return names
+
     def rpc(self, method: str, params: dict):
         """Fire-and-forget command to the room-node (one-way RPC)."""
         r = self._call("POST", f"/api/plugins/rpc/oneway/{self.device_id}",

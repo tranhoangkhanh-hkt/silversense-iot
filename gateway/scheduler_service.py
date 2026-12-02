@@ -5,6 +5,7 @@
   every 10 s : publish virtual_time as ss-gateway telemetry (dashboard + demo video)
   on change  : shared attributes of ss-gateway (demo_mode, time_scale, pill_schedule, ...)
   every 10 s : AI routine check (K9): anomaly_score; anomaly_type + anomaly_info when the verdict changes
+  each virtual hour: daily_summary (K10) = today's facts as short text, for the dashboard
   on RPC     : demoJump {"hhmm": "05:55"}, setTimeScale {"scale": 120}, demoReal {} (back to real time)
   status()   : snapshot for the web UI (K8)
 """
@@ -14,6 +15,7 @@ import threading
 import time
 from datetime import datetime
 
+import daily_summary
 from anomaly import MODEL_FILE, Baseline, explain
 from room_client import RoomClient
 from scheduler import Rpc, Scheduler, Telemetry
@@ -42,6 +44,7 @@ class SchedulerService:
         self.model = Baseline.load() if MODEL_FILE.exists() else None   # trained by ai/train_eval.py
         if self.model is None:
             log.warning("no AI model at %s: run ai/synth.py + ai/train_eval.py (AI check disabled)", MODEL_FILE)
+        self.summary_hour = None                            # virtual hour of the last daily_summary
         self.ai = {"score": 0.0, "type": None, "info": "", "z": {}}    # last AI verdict (None = not judged yet)
 
     # ------------------------------------------------------------ from CoreIOT (MQTT thread)
@@ -105,6 +108,13 @@ class SchedulerService:
                           "bathroom_visits": list(today["bathroom_visits"])},
                 "ai": {k: self.ai[k] for k in ("score", "type", "info")} if self.model else None,
             }
+
+    def publish_summary(self):
+        """Once per virtual hour: daily_summary telemetry (local facts only, no LLM: free and always works)."""
+        hour = self.clock.hhmm()[:2]
+        if hour != self.summary_hour:
+            self.summary_hour = hour
+            self.publish_telemetry({"daily_summary": daily_summary.template(daily_summary.facts(self.status()))})
 
     # ------------------------------------------------------------ AI (K9, T09)
     def check_routine(self) -> dict | None:
@@ -176,6 +186,7 @@ class SchedulerService:
                     last_time = now
                     self.publish_telemetry({"virtual_time": self.clock.hhmm()})
                     self.check_routine()
+                    self.publish_summary()
             except Exception as e:                          # CoreIOT unreachable for a moment: retry next round
                 log.warning("scheduler loop: %r", e)
             time.sleep(1)

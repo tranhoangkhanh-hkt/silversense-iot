@@ -100,7 +100,7 @@ Màu NeoPixel: xanh lá = bình thường, vàng = tới giờ thuốc, đỏ = 
 | `anomaly_score` | float | điểm bất thường = z-score lớn nhất, ≥ 0 (F11); gửi mỗi 10 s thật |
 | `anomaly_type` | string | `late_wakeup` / `low_activity` / `long_bathroom` / `none`; **chỉ gửi khi đổi** (ngưỡng z > 3) |
 | `anomaly_info` | string | câu giải thích đi kèm `anomaly_type`, ví dụ "Dậy muộn bất thường (bà thường dậy 06:27 ± 11 phút), z = 4.2" |
-| `daily_summary` | string | tóm tắt ngày cho N01 |
+| `daily_summary` | string | tóm tắt ngày (bản template, không LLM), gửi mỗi giờ ảo; bot Telegram (N01) dùng cùng dữ liệu để Gemini trả lời |
 
 **Shared attributes**: `demo_mode` (bool), `time_scale` (1/60/120), `pill_schedule` (`"07:00,12:00,19:00"`), `pill_window_min` (30), `bathroom_limit_min` (20), `wakeup_limit` (`"08:00"`).
 

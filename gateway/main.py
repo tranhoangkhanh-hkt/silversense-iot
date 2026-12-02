@@ -6,6 +6,7 @@ Local devices  <--serial/tcp JSON lines-->  this program  <--MQTT Gateway API-->
 - If the link to the devices drops (cable pulled, simulator closed): children go offline, gateway retries.
 - Scheduler (K7): pills, bathroom, wake-up on a virtual clock; reads/commands ss-room-node via REST.
 - Web UI (K8): http://localhost:5000 for the caregiver: status, fan/light switches, demo panel.
+- Telegram assistant (K10): the family asks "Hôm nay bà thế nào?"; Gemini answers from today's facts.
 
 Run:  python gateway/main.py        (TRANSPORT in gateway/.env chooses serial or simulator)
 """
@@ -19,9 +20,12 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
+import daily_summary
+from assistant import DEFAULT_MODELS, Assistant
 from coreiot_gateway import CoreIOTGateway
 from room_client import RoomClient
 from scheduler_service import SHARED_KEYS, SchedulerService
+from telegram_bot import TelegramBot
 from web import start_web
 from transport import open_transport
 
@@ -126,6 +130,30 @@ class Gateway:
             time.sleep(3)
 
 
+def start_bot(scheduler: SchedulerService, room: RoomClient):
+    """K10: Telegram assistant, only if the bot token and the family chat id are set in .env."""
+    token, chat = os.getenv("TELEGRAM_BOT_TOKEN", ""), os.getenv("TELEGRAM_CHAT_ID", "")
+    if not token or token.startswith("PASTE") or not chat or chat.startswith("PASTE"):
+        log.warning("Telegram assistant off: set TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID in .env")
+        return
+    devices = []
+
+    def get_facts() -> dict:
+        """Today's facts, read fresh for every question; CoreIOT down -> answer from local data only."""
+        values, alarms = {}, []
+        try:
+            if not devices:
+                devices.extend([room.device_id, room.find_device("ss-gateway")])
+            values = room.latest(["temperature", "humidity", "light"])
+            alarms = room.active_alarms(devices)
+        except Exception as e:
+            log.warning("bot: CoreIOT unreachable (%r), answering from local data", e)
+        return daily_summary.facts(scheduler.status(), values, alarms)
+
+    assistant = Assistant(os.getenv("LLM_API_KEY"), os.getenv("LLM_MODEL") or DEFAULT_MODELS)
+    TelegramBot(token, chat, get_facts, assistant).start()
+
+
 def main():
     logging.basicConfig(level=logging.INFO, format="%(asctime)s.%(msecs)03d %(name)-8s %(message)s",
                         datefmt="%H:%M:%S")
@@ -145,6 +173,7 @@ def main():
     coreiot.start()
     scheduler.start()
     start_web(gateway, scheduler, room, os.getenv("WEB_HOST", "127.0.0.1"), int(os.getenv("WEB_PORT", "5000")))
+    start_bot(scheduler, room)
     try:
         gateway.run()
     except KeyboardInterrupt:
