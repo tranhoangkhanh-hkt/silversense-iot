@@ -38,8 +38,8 @@ Mỗi lệnh một cửa sổ. Trong cửa sổ room_node_sim gõ `hot`, `dark`,
 
 ## 3. Chưa làm
 
-- **Toàn bộ firmware**: `firmware/*/src/` đang trống. Chỉ có `pins.h` (giả thuyết, chưa kiểm chứng) và `secrets.example.h`. bridge-node chưa có `pins.h` (không cần chân nào ngoài USB).
-- `firmware/lab-tests/` trống; `docs/lab/bringup-checklist.md` chưa có.
+- **Firmware ứng dụng**: code room-node H1–H6 đã build được. Telemetry, RPC và OTA còn chờ xác minh trên mạch. Actuator-node và bridge-node thuộc chặng của Như Ý.
+- Ba chương trình H2 đã build được. Kiểm tra trên mạch thật theo [checklist chạy thử](lab/bringup-checklist.md).
 - **Chưa lên lab lần nào**: mọi GPIO ngoài I2C/NeoPixel/LED, chip của QSZNTEC, mã IR, nguồn relay đều `[VERIFY]` (xem `hardware.md` §7).
 - K12 (script đo độ trễ cho báo cáo Ch.4), Như Ý chưa bắt đầu báo cáo, `docs/ai-usage.md` chưa có.
 
@@ -93,7 +93,7 @@ Thử riêng quạt PWM, LCD, NeoPixel và servo. Sau đó nối chúng vào han
 
 ### H6. Cập nhật OTA và bàn giao
 
-Kiểm tra cấu hình phân vùng đang dùng (board mẫu tham chiếu `default_8MB.csv`) có hai vùng app và firmware vừa một vùng. Nạp bản `1.0` bằng USB. Tạo bản `1.1` với dấu hiệu dễ nhận biết trong log, build file firmware và cập nhật từ CoreIOT theo thiết lập Khánh cung cấp. Quay từ lúc dashboard hiển thị `1.0` đến khi mạch báo `1.1` và gửi lại telemetry.
+Build môi trường `yolo_uno` cho bản `1.0` và `yolo_uno_ota_1_1` cho bản `1.1`. Cả hai dùng `default_8MB.csv` với hai vùng app. Nạp bản `1.0` qua USB và gán file `firmware.bin` của bản `1.1` trong CoreIOT. Quay từ lúc dashboard hiển thị `1.0` đến khi mạch báo `1.1` và gửi lại telemetry. Xem [lệnh build và checklist OTA](lab/bringup-checklist.md#h6--cập-nhật-ota-10--11).
 
 **Tự kiểm tra:** bạn giải thích được bản đầu vào mạch bằng cách nào, bản sau được cập nhật bằng cách nào và bằng chứng nào xác nhận cập nhật đã chạy. Gửi Như Ý mã commit, cách build, thiết lập đã xác minh và kết quả thử theo [PLAN.md §6](PLAN.md).
 
