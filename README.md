@@ -56,8 +56,8 @@ Never commit real tokens or passwords. Copy each `*.example` file and fill in yo
 | Member | Student ID | Role |
 |---|---|---|
 | Trần Hoàng Khánh | 2352533 | Cloud, Gateway, AI, DevOps |
-| Võ Quang Huy | 2352416 | Firmware & hardware |
-| Trần Thanh Như Ý | 2353370 | Report, video, UX |
+| Võ Quang Huy | 2352416 | Room-node, OTA, shared report |
+| Trần Thanh Như Ý | 2353370 | Actuator-node, bridge-node, shared report, video |
 
 ## Acknowledgements
 

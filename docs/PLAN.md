@@ -1,7 +1,7 @@
-# SilverSense: Kế hoạch theo task (v1, 02/12/2026)
+# SilverSense: Kế hoạch theo task (v2, 03/12/2026)
 
 > Không chia theo giờ: xong task nào thì sang task kế tiếp trong hàng của mình. Đánh dấu `[x]` khi xong rồi commit.
-> 🏠 = làm ở nhà, 🔬 = cần thiết bị ở lab. **Mục tiêu: trước buổi lab thứ Sáu, mọi thứ 🏠 phải xong và build được.**
+> 🏠 = làm ở nhà, 🔬 = cần thiết bị ở lab. Chốt lịch thiết bị cho cả hai chặng. Huy chuẩn bị bản build room-node trước lượt lab của mình.
 
 ## 1. Mục tiêu điểm
 
@@ -27,7 +27,7 @@ Tổng kế hoạch là 12 điểm kỹ thuật, chỉ cần 8: các mục lõi 
 
 ## 3. Đường găng
 
-`K0 contracts` → `H2–H4 firmware build được` → **Lab thứ Sáu** (bring-up → room-node lên CoreIOT → OTA → ESP-NOW/fallback) → quay video từng mã điểm → báo cáo Ch.3–4.
+`K0 contracts` → **Chặng 1, Huy** (room-node → CoreIOT → OTA → bàn giao) → **Chặng 2, Như Ý** (actuator → USB → ESP-NOW/bridge → kiểm thử toàn hệ thống). Hai bạn có thể cùng chuẩn bị báo cáo từ đầu và điền kết quả sau từng lượt lab.
 
 ## 4. Việc chung (làm ngay)
 
@@ -55,30 +55,35 @@ Tổng kế hoạch là 12 điểm kỹ thuật, chỉ cần 8: các mục lõi 
 | [ ] | K11 🏠 | CI: GitHub Actions chạy `pio run` 3 firmware + `pytest` | Badge xanh | screenshot | — |
 | [ ] | K12 🏠 | Script đo: log timestamp (sensor → dashboard, dashboard → relay, alarm → Telegram, thời gian OTA) | Ra file CSV | Ch.4 | — |
 
-## 6. Huy (vai A: Firmware & phần cứng)
+## 6. Chặng 1 — Huy phụ trách room-node (YoloUNO)
 
-| | ID | Việc | Xong khi | Bằng chứng | Mã |
-|---|---|---|---|---|---|
-| [ ] | H0 🏠 | Cài VS Code + PlatformIO, clone repo mẫu, build branch `OTA_update` | `pio run` OK | — | — |
-| [ ] | H1 🏠 | `firmware/lab-tests/`: i2c_scanner, gpio_finder, ir_dump, relay_test | Build OK | — | — |
-| [ ] | H2 🏠 | room-node: `pins.h`, DHT20, ánh sáng, PIR, siêu âm, LCD, NeoPixel, servo, quạt PWM, IR; telemetry + RPC + shared attributes theo `contracts.md` | Build OK (+ Wokwi nếu kịp) | — | T11, T12 |
-| [ ] | H3 🏠🔬 | OTA cho room-node (từ `OTA_update`, partition 2 app) | Ở lab: đổi 1.0 → 1.1 qua CoreIOT | log version trước/sau, video | T14 |
-| [ ] | H4 🏠🔬 | actuator-node từ `ESP32-C3-Relay`: relay, 4 nút, web server SoftAP, nhận lệnh serial JSON | Build OK; ở lab bật/tắt được qua web | screenshot web | T07 |
-| [ ] | H5 🏠🔬 | ESP-NOW actuator ↔ bridge (ACK + retry); bridge-node: ESP-NOW ↔ serial JSON | Build OK; ở lab có log ping-pong | log | T06 |
-| [ ] | H6 🏠 | `docs/lab/bringup-checklist.md`: cắm dây từng cổng, thứ tự, output mong đợi | Ở lab dùng được ngay | ảnh đấu dây | — |
+Huy làm lần lượt H1 → H6. Xem [hướng dẫn từng bước](HANDOVER.md#4-chặng-1--huy-làm-từng-bước) và dùng [contracts.md §3](contracts.md) để đối chiếu dữ liệu và lệnh.
 
-## 7. Như Ý (vai C: Báo cáo, video)
+| | ID | Việc | Xong khi | Bằng chứng và mã điểm |
+|---|---|---|---|---|
+| [ ] | H1 🏠🔬 | Build mẫu `OTA_update`, dựng project riêng cho `room-node` | `pio run -d firmware/room-node` qua. Khi có mạch, nạp được và thấy log khởi động | Log build/Serial |
+| [ ] | H2 🏠🔬 | Viết I2C scanner, GPIO finder và IR dump. Ghi cách chạy YoloUNO trong `docs/lab/bringup-checklist.md` | Công cụ build được. Ở lab thấy DHT20/LCD, xác minh GPIO và đọc mã remote | Ảnh đấu dây và kết quả dò |
+| [ ] | H3 🏠🔬 | Đọc DHT20 và ánh sáng, gửi telemetry qua ThingsBoard SDK | `temperature`, `humidity` và `light` xuất hiện trên `ss-room-node` với giá trị hợp lý | Latest telemetry, F01/T11 |
+| [ ] | H4 🏠🔬 | Thêm PIR, siêu âm, ngưỡng `bathroom_presence_cm` và remote IR | Dashboard thấy lần lượt thay đổi hiện diện, xác nhận uống thuốc và SOS | Log sự kiện, F04–F06 |
+| [ ] | H5 🏠🔬 | Thêm quạt PWM, LCD, NeoPixel, servo và các RPC theo contract | Lệnh từ CoreIOT chạy đúng trên thiết bị và trả kết quả. Lệnh sai được xử lý | Video điều khiển, F02/F04, T11/T12 |
+| [ ] | H6 🏠🔬 | Xác minh phân vùng app cho OTA. Thực hiện cập nhật `1.0 → 1.1` từ CoreIOT | Phiên bản báo về đổi sang `1.1` và telemetry tiếp tục sau khi khởi động lại | Log trước/sau và video, F12/T14 |
 
-| | ID | Việc | Xong khi |
-|---|---|---|---|
-| [ ] | Y1 🏠 | Dựng khung báo cáo **tiếng Anh** từ template + bảng Submission / Task Assignment / Self-assessment | File có đủ heading |
-| [ ] | Y2 🏠 | Ch.1: problem statement có số liệu, related solutions (2–4), objectives đo được, bảng F-code (lấy từ `contracts.md`), scope | ≥5 tài liệu IEEE, không lấy blog/forum |
-| [ ] | Y3 🏠 | Ch.2: sơ đồ kiến trúc (draw.io), functional decomposition, các layer, bảng mapping F-code ↔ T-code, danh sách phần cứng | Đủ hình 2.1, 2.2, bảng 2.1, 2.2 |
-| [ ] | Y4 🏠 | Kịch bản video (mỗi mã điểm 1 cảnh, có timestamp) + mô hình nhà carton | Kịch bản ≤10 phút |
-| [ ] | Y5 🏠 | `docs/ai-usage.md` + Appendix khai báo dùng AI | — |
-| [ ] | Y6 🔬 | Sau lab: Ch.3–6 từ screenshot/log/số đo, README khớp Ch.6, xuất PDF `[ClassCode]_[GroupCode]_IoTReport.pdf` | Nộp LMS |
+**Bàn giao để Như Ý bắt đầu Y1.** Huy gửi mã commit của bản build, cấu hình GPIO đã xác minh, cách tái hiện một luồng (thử nóng hoặc tối + chuyển động), log OTA và vị trí bằng chứng. Chạy thử luồng từ room-node qua CoreIOT đến gateway bằng `actuator_sim.py` nếu actuator thật chưa có. Các ca còn chờ thiết bị ghi rõ trạng thái và hẹn lượt kiểm tra.
 
-## 8. Thứ Sáu ở lab (theo thứ tự)
+## 7. Chặng 2 — Như Ý phụ trách actuator-node và bridge-node
+
+Sau bàn giao, Như Ý làm lần lượt Y1 → Y6. Dùng `ESP32-C3-Relay` làm mẫu cho actuator-node và đối chiếu [contracts.md §5–7](contracts.md).
+
+| | ID | Việc | Xong khi | Bằng chứng và mã điểm |
+|---|---|---|---|---|
+| [ ] | Y1 🏠🔬 | Dựng project cho YD-ESP32-C3 và bài thử relay | Build qua. Ở lab xác nhận active-low/high và điều khiển được CH1, CH2 | Log và ảnh relay |
+| [ ] | Y2 🏠🔬 | Thêm bốn nút và web SoftAP | Nút và web đổi đúng relay khi thử trên mạng cục bộ | Video và ảnh web, F08/T07 |
+| [ ] | Y3 🏠🔬 | Kết nối actuator trực tiếp với gateway qua USB Serial JSON | `setCeilingFan`, `setNightLight`, `getState` trả đúng. Trạng thái lên khi khởi động, khi đổi và mỗi 30 giây | Log RPC hai chiều, F09/T08/T15 |
+| [ ] | Y4 🏠🔬 | Xác định chip QSZNTEC, dựng project cho bridge và thêm log Serial/MAC | Nạp được, Serial đọc được và có MAC hai mạch để cấu hình peer | Log khởi động và MAC lab |
+| [ ] | Y5 🏠🔬 | Thêm ESP-NOW kênh 1 và bridge chuyển nguyên JSON giữa ESP-NOW và USB Serial | Thấy yêu cầu và phản hồi hai chiều, có bộ đếm gửi thành công/thất bại và thử lại theo contract | Log ping-pong, F09/T06 |
+| [ ] | Y6 🔬 | Kiểm thử từ room-node qua CoreIOT/gateway đến relay thật và thử lại phương án USB. Bổ sung cách thử actuator/bridge và kết quả vào checklist lab | Kịch bản nóng và tối + chuyển động tác động đúng relay. Ghi rõ tuyến nào đã kiểm chứng | Kết quả tích hợp, T12/T15 và T06 nếu tuyến ESP-NOW đạt |
+
+## 8. Thứ tự ở lab
 
 1. YoloUNO: blink + Serial → I2C scanner (thấy `0x38`, `0x21`) → GPIO finder → sửa `pins.h` → IR dump → ghi mã nút.
 2. room-node đầy đủ → CoreIOT (port 1883 bị chặn thì dùng hotspot).
@@ -88,3 +93,16 @@ Tổng kế hoạch là 12 điểm kỹ thuật, chỉ cần 8: các mục lõi 
 6. Chạy end-to-end với RuleChain, quay clip từng mã điểm, chạy script đo K12.
 
 **Mang theo:** laptop đã cài driver CH340/CP210x, cáp USB-C + USB-B, điện thoại phát hotspot, `secrets.h` / `.env` đã điền token.
+
+## 9. Báo cáo chung và kế hoạch commit
+
+Dùng chung bản nguồn **tiếng Anh** trong `report/`, dựa trên template LMS. Chốt trước người chỉnh từng phần để tránh ghi đè khi cùng làm. Như Ý tổng hợp và xuất PDF sau khi hai bạn duyệt. Khánh cung cấp nội dung cloud/gateway/AI và số đo K12 cho Ch.4.
+
+| | ID | Người phụ trách | Đầu ra |
+|---|---|---|---|
+| [ ] | HR1 | Huy | Ch.2 và phần room-node trong Ch.3. Gồm sơ đồ, phần cứng, luồng telemetry/RPC, bảng F-code ↔ T-code và kết quả OTA |
+| [ ] | HR2 | Huy | Ch.4–5 từ các ca kiểm thử và số đo của nhóm. Đối chiếu kết quả room-node/relay với mục tiêu và mô tả hạn chế đã quan sát |
+| [ ] | YR1 | Như Ý | Khung báo cáo, bảng Submission/Task Assignment/Self-assessment và Ch.1 với ≥5 tài liệu IEEE. Chuẩn bị kịch bản video ≤10 phút theo mã điểm và mô hình demo |
+| [ ] | YR2 | Như Ý | Phần actuator/bridge trong Ch.3, Ch.6 và README tương ứng. Hai bạn ghi phần mình dùng AI vào `docs/ai-usage.md`, Như Ý tổng hợp Appendix, dựng video và xuất `[ClassCode]_[GroupCode]_IoTReport.pdf` |
+
+Mục tiêu **8 commit đầu ra mỗi người**. Huy có H1–H6 + HR1–HR2, Như Ý có Y1–Y6 + YR1–YR2. Mỗi người commit công việc mình thực hiện bằng danh tính Git của mình. Kiểm tra lịch sử sau khi merge bằng `git shortlog -sne main` và đối chiếu cách tính chính thức trên LMS.

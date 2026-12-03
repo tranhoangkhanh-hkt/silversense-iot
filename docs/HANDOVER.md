@@ -1,8 +1,7 @@
-# BẮT ĐẦU Ở ĐÂY: bàn giao cho Huy (03/12/2026)
+# Bắt đầu làm firmware SilverSense (03/12/2026)
 
 > Khánh đã xong toàn bộ phần **cloud + gateway + AI + CI**, chạy được hoàn toàn bằng simulator Python.
-> Việc còn lại chủ yếu là **firmware cho 3 mạch** và **lên lab**. File này nói: cái gì đã có, cái gì chưa, làm gì tiếp theo thứ tự nào, xong khi nào.
-> Huy chưa rảnh thì Khánh làm tiếp theo đúng file này.
+> Huy làm **room-node và OTA** trước. Sau khi Huy bàn giao, Như Ý làm **actuator-node và bridge-node**. Huy và Như Ý cùng viết báo cáo theo [kế hoạch](PLAN.md).
 
 ## 1. Đọc theo thứ tự này (khoảng 1 giờ)
 
@@ -10,7 +9,7 @@
 |---|---|---|
 | 1 | [`docs/contracts.md`](contracts.md) | **Luật chung**: tên telemetry, RPC, định dạng serial JSON, ESP-NOW. Firmware sai một chữ là cloud không hiểu |
 | 2 | [`docs/hardware.md`](hardware.md) | Mạch nào làm gì, module cắm cổng nào, GPIO, cạm bẫy, việc phải kiểm chứng ở lab |
-| 3 | [`docs/PLAN.md`](PLAN.md) §6, §8 | Danh sách task H0–H6 và thứ tự ở lab |
+| 3 | [`docs/PLAN.md`](PLAN.md) §6–9 | Việc của mỗi người, điều kiện bàn giao và cách chia báo cáo |
 | 4 | [`sim/room_node_sim.py`](../sim/room_node_sim.py), [`sim/actuator_sim.py`](../sim/actuator_sim.py) | **Hành vi mẫu**: firmware thật phải làm y hệt hai file này (cùng key, cùng RPC, cùng cách trả lời) |
 | 5 | [`docs/learn/simulators.md`](learn/simulators.md), [`gateway.md`](learn/gateway.md), [`coreiot.md`](learn/coreiot.md) | Hiểu phía bên kia của dây: gateway và CoreIOT xử lý dữ liệu của mạch thế nào |
 | 6 | [`docs/learn/ci.md`](learn/ci.md) §4 | Quy tắc khi thêm firmware để CI không đỏ |
@@ -44,20 +43,59 @@ Mỗi lệnh một cửa sổ. Trong cửa sổ room_node_sim gõ `hot`, `dark`,
 - **Chưa lên lab lần nào**: mọi GPIO ngoài I2C/NeoPixel/LED, chip của QSZNTEC, mã IR, nguồn relay đều `[VERIFY]` (xem `hardware.md` §7).
 - K12 (script đo độ trễ cho báo cáo Ch.4), Như Ý chưa bắt đầu báo cáo, `docs/ai-usage.md` chưa có.
 
-## 4. Việc tiếp theo cho Huy (theo thứ tự)
+## 4. Chặng 1 — Huy làm từng bước
 
-Mỗi task: build được (`pio run`) là xong phần 🏠; phần 🔬 xong khi chạy được ở lab và có bằng chứng (log/ảnh/video).
+Bạn đang viết chương trình chạy trên YoloUNO. Mạch gửi **telemetry** (số đo và sự kiện) lên CoreIOT, nhận **RPC** (lệnh điều khiển) và trả kết quả. Gateway Python dùng các sự kiện đó để xử lý lịch thuốc và cảnh báo. **OTA** là bài chứng minh bạn có thể cập nhật chương trình từ CoreIOT sau lần nạp USB đầu tiên.
 
-| # | Task | Làm gì | Xong khi |
-|---|---|---|---|
-| 1 | **H0** 🏠 | Cài VS Code + PlatformIO; clone repo mẫu `nhanksd85/YoloUNO_PlatformIO`, build branch `OTA_update` và `ESP32-C3-Relay` | Cả hai `pio run` thành công |
-| 2 | **H1 + H6** 🏠 | `firmware/lab-tests/`: `i2c_scanner`, `gpio_finder`, `ir_dump`, `relay_test` (mỗi cái một env PlatformIO). Viết `docs/lab/bringup-checklist.md` theo `hardware.md` §8: mỗi bước cắm gì, chạy gì, output mong đợi, lỗi thường gặp | Build OK; checklist đủ để cầm lên lab làm theo |
-| 3 | **H2** 🏠 | room-node: copy cấu trúc từ `OTA_update` (ThingsBoard SDK). Đọc cảm biến → telemetry; nhận 5 RPC và shared attribute `bathroom_presence_cm` theo `contracts.md` §3 | Build OK. Nếu kịp: chạy Wokwi lên CoreIOT thật |
-| 4 | **H4** 🏠 | actuator-node từ `ESP32-C3-Relay`: relay CH1/CH2, 4 nút, web SoftAP, nhận/gửi serial JSON theo `contracts.md` §5–6 | Build OK |
-| 5 | **H5** 🏠 | bridge-node: ESP-NOW ↔ Serial, payload = nguyên dòng JSON, retry 3 lần (`contracts.md` §7); thêm ESP-NOW vào actuator-node | Build OK |
-| 6 | **Lab** 🔬 | Theo `hardware.md` §8. **Ưu tiên quay video OTA 1.0 → 1.1 (H3, T14 = 2 điểm)** ngay khi room-node lên CoreIOT | Video + log từng mã điểm |
+### H1. Build mẫu rồi dựng project của nhóm
 
-Nếu thời gian gấp: H2 + H3 (room-node + OTA) quan trọng nhất, vì T14 là 2 điểm lõi duy nhất cần mạch thật. ESP-NOW (H5) hỏng thì dùng **fallback**: cắm actuator-node thẳng USB vào laptop, gateway không phải sửa gì.
+1. Cài extension **PlatformIO IDE** trong VS Code. Mở **PlatformIO Core CLI** từ PlatformIO và chạy `pio --version`. Nếu PowerShell thường báo không tìm thấy `pio`, dùng terminal của PlatformIO.
+2. Từ thư mục gốc repo SilverSense, clone mẫu thành **thư mục ngang hàng** và build. Bước này có thể làm khi chưa có YoloUNO.
+
+   ```powershell
+   git clone --branch OTA_update --single-branch https://github.com/nhanksd85/YoloUNO_PlatformIO.git ../yolouno-ota-reference
+   pio run -d ../yolouno-ota-reference
+   ```
+
+3. Khi mẫu build được, xem `platformio.ini` và `boards/yolo_uno.json`. Trong `firmware/room-node/`, dùng cấu hình board đó để dựng project tối thiểu. Giữ cấu hình USB CDC và tốc độ monitor 115200. Viết `src/main.cpp` tối thiểu để khởi tạo Serial và in dấu hiệu chương trình đang chạy. Giữ thông tin mạng và token trong `secrets.h` khi bước sau cần dùng.
+4. Chạy `pio run -d firmware/room-node` từ repo. Khi có mạch, dùng `pio device list` để tìm cổng COM rồi nạp và mở monitor. Thay `COM5` bằng cổng thật.
+
+   ```powershell
+   pio run -d firmware/room-node -t upload --upload-port COM5
+   pio device monitor --port COM5 --baud 115200
+   ```
+
+**Tự kiểm tra:** `[SUCCESS]` cho biết máy tính tạo được firmware. Log Serial sau khi nạp cho biết mạch đã chạy chương trình. Nếu build lỗi, giữ dòng lỗi đầu tiên và vài dòng ngay trước nó. Commit H1 sau khi project riêng build được, ghi rõ trạng thái nạp mạch trong ghi chú bàn giao.
+
+### H2. Kiểm tra từng chân và module
+
+Viết các chương trình nhỏ trong `firmware/lab-tests/` để thử riêng I2C, GPIO và IR. Khởi đầu với bus I2C trên SDA/SCL 11/12. Nối DHT20/LCD theo [hardware.md §3](hardware.md), chạy scanner và kiểm tra địa chỉ `0x38`/`0x21`. Dò từng cổng theo sơ đồ rồi cập nhật `pins.h` bằng kết quả thật. Dùng IR dump in mã từng nút dự định dùng cho xác nhận thuốc và SOS. Ghi lại module đã thử, cách chạy và đầu ra để lần sau nhóm tái hiện được.
+
+**Tự kiểm tra:** bạn xác định được đường dây hay địa chỉ nào có vấn đề trước khi đưa Wi-Fi, MQTT hoặc logic ứng dụng vào cùng chương trình.
+
+### H3. Đưa số đo đầu tiên lên CoreIOT
+
+Đọc DHT20 và in nhiệt độ/độ ẩm qua Serial. Khi giá trị hợp lý, thêm Wi-Fi và ThingsBoard SDK dựa trên cấu trúc mẫu. Nhờ Khánh cấp riêng token `ss-room-node`, đặt trong `secrets.h` và tắt room simulator nếu dùng chung token. Gửi `temperature` và `humidity`, kiểm tra **Latest telemetry** rồi mới thêm `light` theo thang 0–100 và chu kỳ trong contract.
+
+**Tự kiểm tra:** so một mẫu ở Serial với dashboard. Có số đo ở Serial mà CoreIOT chưa nhận thì kiểm tra lần lượt Wi-Fi, kết nối MQTT, token và tên key.
+
+### H4. Gửi trạng thái và sự kiện
+
+In giá trị PIR và khoảng cách ra Serial để thử bằng tay. Nhận ngưỡng `bathroom_presence_cm`, dùng thử các trường hợp gần/xa và gửi `bathroom_occupied` khi trạng thái đổi. Gửi trạng thái ban đầu theo contract. Dùng mã IR đã đo để gửi `pill_taken` và `sos`, xác minh từng sự kiện trên CoreIOT. Thử từng nhánh để biết nguồn gây lỗi nếu kết quả sai.
+
+**Tự kiểm tra:** giải thích được tại sao mạch gửi trạng thái hiện diện khi đổi còn gateway theo dõi thời gian và quyết định khi nào cần cảnh báo.
+
+### H5. Nhận lệnh từ CoreIOT và phản hồi
+
+Thử riêng quạt PWM, LCD, NeoPixel và servo. Sau đó nối chúng vào handler cho `setBedsideFan`, `showMessage`, `setStatus` và `dispensePill`. Thêm `setClock` để hiển thị giờ do gateway gửi. Gửi từng RPC từ dashboard và kiểm tra cả thao tác trên mạch lẫn response. Thử `setBedsideFan` với số trần và dạng object, rồi thử lệnh lạ hoặc sai tham số.
+
+**Tự kiểm tra:** bạn chỉ được đường đi dashboard → handler → thiết bị → response, và biết chỗ kiểm tra nếu mạch đã chạy nhưng dashboard báo timeout.
+
+### H6. Cập nhật OTA và bàn giao
+
+Kiểm tra cấu hình phân vùng đang dùng (board mẫu tham chiếu `default_8MB.csv`) có hai vùng app và firmware vừa một vùng. Nạp bản `1.0` bằng USB. Tạo bản `1.1` với dấu hiệu dễ nhận biết trong log, build file firmware và cập nhật từ CoreIOT theo thiết lập Khánh cung cấp. Quay từ lúc dashboard hiển thị `1.0` đến khi mạch báo `1.1` và gửi lại telemetry.
+
+**Tự kiểm tra:** bạn giải thích được bản đầu vào mạch bằng cách nào, bản sau được cập nhật bằng cách nào và bằng chứng nào xác nhận cập nhật đã chạy. Gửi Như Ý mã commit, cách build, thiết lập đã xác minh và kết quả thử theo [PLAN.md §6](PLAN.md).
 
 ## 5. Các quyết định firmware phải theo (đã chốt, đừng đổi nếu chưa báo nhóm)
 
@@ -88,4 +126,5 @@ Nếu thời gian gấp: H2 + H3 (room-node + OTA) quan trọng nhất, vì T14 
 ## 8. Hỏi ai
 
 - Cloud, gateway, AI, contracts: **Khánh**.
-- Báo cáo, video, ảnh bằng chứng cần chụp: **Như Ý** (bằng chứng ghi ở cột "Bằng chứng" của `PLAN.md`).
+- Room-node, OTA: **Huy**. Actuator-node, bridge-node, tổng hợp video: **Như Ý**.
+- Báo cáo và bằng chứng: **Huy và Như Ý** theo [PLAN.md §9](PLAN.md).

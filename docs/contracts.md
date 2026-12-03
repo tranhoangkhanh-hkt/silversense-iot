@@ -1,6 +1,6 @@
 # SilverSense: Interface contracts
 
-> Đây là **bản thỏa thuận chung** giữa firmware (Huy), gateway/cloud (Khánh) và báo cáo (Như Ý).
+> Đây là **bản thỏa thuận chung** cho room-node (Huy), actuator-node và bridge-node (Như Ý), gateway và cloud (Khánh).
 > Mọi tên key, tên lệnh, định dạng gói tin **phải khớp chính xác** (phân biệt hoa/thường).
 > Muốn đổi gì thì sửa file này trước, báo cả nhóm, rồi mới sửa code.
 

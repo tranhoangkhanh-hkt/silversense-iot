@@ -101,4 +101,6 @@ Tài liệu OhStem cho YoloUNO (Arduino): https://docs.ohstem.vn/en/latest/yolo_
 
 ## 8. Thứ tự bring-up ở lab
 
-(1) YoloUNO blink + Serial → (2) I2C scanner (thấy `0x38`, `0x21`) → (3) **GPIO finder** xác nhận `pins.h` → (4) smoke test từng module → (5) **IR dump** lấy mã nút → (6) room-node đầy đủ lên CoreIOT → (7) mạch C3: chip + relay test + nút → (8) QSZNTEC: chip + chọn platform → (9) ESP-NOW ping-pong → (10) bridge ↔ gateway → (11) end-to-end + RuleChain → (12) **OTA 1.0 → 1.1, quay video ngay** → (13) quay video từng mã điểm, đo số liệu cho báo cáo.
+- **Huy:** YoloUNO blink/Serial → I2C scanner (`0x38`, `0x21`) → GPIO finder → thử từng module và đọc mã IR → room-node lên CoreIOT → **OTA 1.0 → 1.1 và quay video** → bàn giao.
+- **Như Ý:** xác minh mạch C3, relay và nút → web SoftAP → thử qua USB với gateway → xác định chip QSZNTEC, nạp bridge → ESP-NOW ping-pong → kiểm thử toàn hệ thống qua bridge. Nếu cần, chạy lại qua USB và ghi rõ tuyến đã thử.
+- **Cả nhóm:** lưu video và số đo theo mã điểm. Xem [PLAN.md](PLAN.md) để đối chiếu đầu ra của từng mốc.
