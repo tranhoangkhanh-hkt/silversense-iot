@@ -31,5 +31,7 @@
 #define PIN_LED            48   // ✅ LED D13
 
 // ---- Mã nút remote IR (NEC) — điền sau khi chạy "ir_dump" ở lab ----
+#define IR_REMOTE_CONFIGURED false
+#define IR_REMOTE_ADDRESS 0x0000 // [VERIFY] trường Address trong log
 #define IR_BTN_PILL_OK   0x0000  // [VERIFY] nút xác nhận đã uống thuốc
 #define IR_BTN_SOS       0x0000  // [VERIFY] nút SOS

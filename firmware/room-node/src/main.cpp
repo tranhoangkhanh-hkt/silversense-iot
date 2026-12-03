@@ -1,6 +1,12 @@
+#include <array>
+
 #include <Arduino.h>
 #include <Arduino_MQTT_Client.h>
+#include <Attribute_Request.h>
 #include <DHT20.h>
+#define DECODE_NEC
+#include <IRremote.hpp>
+#include <Shared_Attribute_Update.h>
 #include <ThingsBoard.h>
 #include <WiFi.h>
 #include <Wire.h>
@@ -10,14 +16,42 @@
 
 constexpr unsigned long TELEMETRY_INTERVAL_MS = 10000;
 constexpr unsigned long MQTT_RETRY_INTERVAL_MS = 5000;
+constexpr unsigned long PIR_WARMUP_MS = 60000;
+constexpr unsigned long PIR_DEBOUNCE_MS = 100;
+constexpr unsigned long DISTANCE_INTERVAL_MS = 250;
+constexpr unsigned long ECHO_TIMEOUT_US = 25000;
 constexpr float TEMPERATURE_ALPHA = 0.3f;
+constexpr float DISTANCE_ALPHA = 0.4f;
+constexpr char BATHROOM_THRESHOLD_KEY[] = "bathroom_presence_cm";
 
 static_assert(LIGHT_ADC_DARK != LIGHT_ADC_BRIGHT, "Light ADC calibration endpoints must differ");
+static_assert(!IR_REMOTE_CONFIGURED || IR_BTN_PILL_OK != IR_BTN_SOS, "Choose two distinct IR commands");
 
 DHT20 dht20(&Wire);
 WiFiClient wifiClient;
 Arduino_MQTT_Client mqttClient(wifiClient);
-ThingsBoard tb(mqttClient, 256, 256);
+Shared_Attribute_Update<1U, 1U> sharedAttributes;
+Attribute_Request<1U, 1U> attributeRequest;
+const std::array<IAPI_Implementation*, 2U> coreIotApis = {&sharedAttributes, &attributeRequest};
+ThingsBoard tb(mqttClient, 256, 256, Default_Max_Stack_Size, coreIotApis);
+
+unsigned long pirStartedMs = 0;
+bool motion = false;
+bool bathroomOccupied = false;
+bool motionPending = true;
+bool bathroomPending = true;
+bool fanStatePending = true;
+float bathroomThresholdCm = 50.0f;
+float distanceCm = 0.0f;
+bool distanceValid = false;
+
+void applySharedAttributes(const JsonObjectConst& attributes) {
+    const JsonVariantConst threshold = attributes[BATHROOM_THRESHOLD_KEY];
+    if (threshold.is<float>() && threshold.as<float>() > 0.0f) {
+        bathroomThresholdCm = threshold.as<float>();
+        Serial.printf("Bathroom presence threshold: %.1f cm\n", bathroomThresholdCm);
+    }
+}
 
 void setup() {
     Serial.begin(115200);
@@ -33,6 +67,13 @@ void setup() {
     }
 
     analogReadResolution(12);
+    pinMode(PIN_PIR, INPUT);
+    pirStartedMs = millis();
+    pinMode(PIN_US_TRIG, OUTPUT);
+    digitalWrite(PIN_US_TRIG, LOW);
+    pinMode(PIN_US_ECHO, INPUT);
+    IrReceiver.begin(PIN_IR_RECV);
+
     WiFi.mode(WIFI_STA);
     WiFi.setAutoReconnect(true);
     WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
@@ -41,6 +82,8 @@ void setup() {
 
 void serviceCoreIot() {
     static unsigned long lastMqttAttemptMs = 0;
+    static bool subscribedToThreshold = false;
+    static constexpr std::array<const char*, 1U> sharedKeys = {BATHROOM_THRESHOLD_KEY};
 
     if (WiFi.status() != WL_CONNECTED) {
         return;
@@ -53,12 +96,120 @@ void serviceCoreIot() {
 
     const unsigned long now = millis();
     if (now - lastMqttAttemptMs >= MQTT_RETRY_INTERVAL_MS) {
-        lastMqttAttemptMs = now;
         if (tb.connect(COREIOT_HOST, ROOM_NODE_TOKEN, COREIOT_PORT)) {
             Serial.println("CoreIOT MQTT connected.");
+            motionPending = true;
+            bathroomPending = true;
+            fanStatePending = true;
+
+            if (!subscribedToThreshold) {
+                const Shared_Attribute_Callback<1U> updates(&applySharedAttributes, sharedKeys);
+                subscribedToThreshold = sharedAttributes.Shared_Attributes_Subscribe(updates);
+                if (!subscribedToThreshold) {
+                    Serial.println("Bathroom threshold subscription failed.");
+                }
+            }
+            const Attribute_Request_Callback<1U> request(&applySharedAttributes, 10000000ULL, nullptr, sharedKeys);
+            if (!attributeRequest.Shared_Attributes_Request(request)) {
+                Serial.println("Bathroom threshold request failed.");
+            }
         } else {
             Serial.println("CoreIOT MQTT connection failed.");
         }
+        lastMqttAttemptMs = millis();
+    }
+}
+
+void sampleMotion(unsigned long now) {
+    static bool previousReading = false;
+    static unsigned long lastChangeMs = 0;
+
+    if (now - pirStartedMs < PIR_WARMUP_MS) {
+        return;
+    }
+
+    const bool reading = digitalRead(PIN_PIR) == HIGH;
+    if (reading != previousReading) {
+        previousReading = reading;
+        lastChangeMs = now;
+    }
+    if (reading != motion && now - lastChangeMs >= PIR_DEBOUNCE_MS) {
+        motion = reading;
+        motionPending = true;
+        Serial.printf("Motion: %s\n", motion ? "true" : "false");
+    }
+}
+
+void sampleBathroom(unsigned long now) {
+    static unsigned long lastSampleMs = 0;
+    static unsigned int changedSamples = 0;
+    if (now - lastSampleMs < DISTANCE_INTERVAL_MS) {
+        return;
+    }
+    lastSampleMs = now;
+
+    digitalWrite(PIN_US_TRIG, HIGH);
+    delayMicroseconds(10);
+    digitalWrite(PIN_US_TRIG, LOW);
+    const unsigned long echoUs = pulseIn(PIN_US_ECHO, HIGH, ECHO_TIMEOUT_US);
+    if (echoUs == 0) {
+        distanceValid = false;
+        changedSamples = 0;
+        return;
+    }
+
+    // The echo travels to the target and back. Sound moves about 0.0343 cm per microsecond.
+    const float measuredCm = echoUs * 0.0343f / 2.0f;
+    distanceCm = distanceValid ? distanceCm + DISTANCE_ALPHA * (measuredCm - distanceCm) : measuredCm;
+    distanceValid = true;
+
+    const bool occupied = distanceCm < bathroomThresholdCm;
+    if (occupied == bathroomOccupied) {
+        changedSamples = 0;
+    } else if (++changedSamples >= 2) {
+        bathroomOccupied = occupied;
+        bathroomPending = true;
+        changedSamples = 0;
+        Serial.printf("Bathroom occupied: %s (%.1f cm)\n", occupied ? "true" : "false", distanceCm);
+    }
+}
+
+void pollRemote() {
+    if (!IrReceiver.decode()) {
+        return;
+    }
+    const auto& received = IrReceiver.decodedIRData;
+    const bool fromConfiguredRemote = IR_REMOTE_CONFIGURED
+        && (received.protocol == NEC || received.protocol == NEC2)
+        && received.address == IR_REMOTE_ADDRESS
+        && !(received.flags & (IRDATA_FLAGS_IS_REPEAT | IRDATA_FLAGS_PARITY_FAILED));
+
+    const char* event = nullptr;
+    if (fromConfiguredRemote && received.command == IR_BTN_PILL_OK) {
+        event = "pill_taken";
+    } else if (fromConfiguredRemote && received.command == IR_BTN_SOS) {
+        event = "sos";
+    }
+    IrReceiver.resume();
+
+    if (event != nullptr) {
+        const bool published = WiFi.status() == WL_CONNECTED && tb.connected() && tb.sendTelemetryData(event, 1);
+        Serial.printf("IR event %s: %s\n", event, published ? "published" : "not sent");
+    }
+}
+
+void publishPresenceChanges() {
+    if (WiFi.status() != WL_CONNECTED || !tb.connected()) {
+        return;
+    }
+    if (motionPending) {
+        motionPending = !tb.sendTelemetryData("motion", motion);
+    }
+    if (bathroomPending) {
+        bathroomPending = !tb.sendTelemetryData("bathroom_occupied", bathroomOccupied);
+    }
+    if (fanStatePending) {
+        fanStatePending = !tb.sendTelemetryData("bedside_fan", 0);
     }
 }
 
@@ -68,8 +219,12 @@ void publishEnvironment() {
     const int lightPercent = constrain(lightScaled, 0L, 100L);
     Serial.printf("Light ADC: %d | Light: %d %%\n", lightRaw, lightPercent);
 
-    StaticJsonDocument<JSON_OBJECT_SIZE(3)> telemetry;
+    StaticJsonDocument<JSON_OBJECT_SIZE(4)> telemetry;
     telemetry["light"] = lightPercent;
+    if (distanceValid) {
+        telemetry["distance_cm"] = distanceCm;
+        Serial.printf("Distance: %.1f cm\n", distanceCm);
+    }
 
     static bool hasTemperature = false;
     static float filteredTemperatureC = 0.0f;
@@ -104,6 +259,11 @@ void loop() {
     serviceCoreIot();
 
     const unsigned long now = millis();
+    sampleMotion(now);
+    sampleBathroom(now);
+    pollRemote();
+    publishPresenceChanges();
+
     if (now - lastTelemetryMs >= TELEMETRY_INTERVAL_MS) {
         lastTelemetryMs = now;
         publishEnvironment();
