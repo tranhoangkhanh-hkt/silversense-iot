@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cstring>
 
 #include <Adafruit_NeoPixel.h>
@@ -7,9 +8,11 @@
 #include <Arduino_MQTT_Client.h>
 #include <Attribute_Request.h>
 #include <DHT20.h>
+#include <Espressif_Updater.h>
 #define DECODE_NEC
 #include <IRremote.hpp>
 #include <LiquidCrystal_PCF8574.h>
+#include <OTA_Firmware_Update.h>
 #include <Server_Side_RPC.h>
 #include <Shared_Attribute_Update.h>
 #include <ThingsBoard.h>
@@ -20,6 +23,13 @@
 #include "pins.h"
 #include "secrets.h"
 
+#define ROOM_STRINGIFY_IMPL(value) #value
+#define ROOM_STRINGIFY(value) ROOM_STRINGIFY_IMPL(value)
+
+constexpr char FIRMWARE_TITLE[] = "SilverSense Room Node";
+constexpr char FIRMWARE_VERSION[] = ROOM_STRINGIFY(ROOM_FW_VERSION);
+constexpr uint16_t OTA_CHUNK_BYTES = 4096;
+constexpr uint8_t OTA_CHUNK_RETRIES = 3;
 constexpr unsigned long TELEMETRY_INTERVAL_MS = 10000;
 constexpr unsigned long MQTT_RETRY_INTERVAL_MS = 5000;
 constexpr unsigned long PIR_WARMUP_MS = 60000;
@@ -65,6 +75,8 @@ WiFiClient wifiClient;
 Arduino_MQTT_Client mqttClient(wifiClient);
 Shared_Attribute_Update<1U, 1U> sharedAttributes;
 Attribute_Request<1U, 1U> attributeRequest;
+OTA_Firmware_Update<> firmwareUpdate;
+Espressif_Updater<> firmwareUpdater;
 
 class RoomRpc : public Server_Side_RPC<ROOM_RPC_COUNT, 1U> {
 public:
@@ -72,8 +84,18 @@ public:
 };
 
 RoomRpc roomRpc;
-const std::array<IAPI_Implementation*, 3U> coreIotApis = {&sharedAttributes, &attributeRequest, &roomRpc};
-ThingsBoard tb(mqttClient, 256, 256, Default_Max_Stack_Size, coreIotApis);
+const std::array<IAPI_Implementation*, 4U> coreIotApis = {
+    &sharedAttributes, &attributeRequest, &roomRpc, &firmwareUpdate
+};
+ThingsBoardSized<16U> tb(mqttClient, 256, 256, Default_Max_Stack_Size, coreIotApis);
+
+enum class FirmwareUpdateResult : uint8_t { None, Failed, ReadyToRestart };
+std::atomic<FirmwareUpdateResult> firmwareUpdateResult{FirmwareUpdateResult::None};
+std::atomic<bool> thresholdRequestPending{false};
+bool firmwareCheckPending = false;
+bool firmwareUpdating = false;
+int lastLoggedOtaProgress = -1;
+uint32_t requestedStatusColor = STATUS_GREEN;
 
 unsigned long pirStartedMs = 0;
 bool motion = false;
@@ -183,7 +205,8 @@ void showMessage(const JsonVariantConst& params, JsonDocument& response) {
 }
 
 void displayStatusColor(uint32_t color) {
-    statusPixel.setPixelColor(0, color);
+    requestedStatusColor = color;
+    statusPixel.setPixelColor(0, firmwareUpdating ? STATUS_BLUE : color);
     statusPixel.show();
 }
 
@@ -213,6 +236,10 @@ bool writePillServo(unsigned int pulseUs) {
 void dispensePill(const JsonVariantConst& params, JsonDocument& response) {
     if (!params.is<JsonObjectConst>() || params.size() != 0) {
         response["error"] = "dispensePill requires an empty object";
+        return;
+    }
+    if (firmwareUpdating) {
+        response["error"] = "firmware update in progress";
         return;
     }
     static bool dispensedBefore = false;
@@ -328,9 +355,83 @@ void applySharedAttributes(const JsonObjectConst& attributes) {
     }
 }
 
+void onBathroomThresholdResponse(const JsonObjectConst& attributes) {
+    applySharedAttributes(attributes);
+    thresholdRequestPending.store(false);
+}
+
+void onBathroomThresholdTimeout() {
+    thresholdRequestPending.store(false);
+}
+
+void onFirmwareUpdateStarting() {
+    firmwareUpdating = true;
+    lastLoggedOtaProgress = -1;
+    if (pillGateOpen) {
+        pillGateOpen = false;
+        servoReady = writePillServo(SERVO_CLOSED_US);
+        if (!servoReady) {
+            Serial.println("Pill servo failed to close before update.");
+        }
+    }
+    displayStatusColor(requestedStatusColor);
+    Serial.println("Firmware OTA download started.");
+}
+
+void onFirmwareUpdateProgress(const size_t& receivedChunks, const size_t& totalChunks) {
+    if (totalChunks == 0) {
+        return;
+    }
+    const int progressBucket = (receivedChunks * 10) / totalChunks;
+    if (progressBucket != lastLoggedOtaProgress) {
+        lastLoggedOtaProgress = progressBucket;
+        Serial.printf("Firmware OTA: %d %%\n", progressBucket * 10);
+    }
+}
+
+void onFirmwareUpdateFinished(const bool& success) {
+    firmwareUpdateResult.store(success ? FirmwareUpdateResult::ReadyToRestart : FirmwareUpdateResult::Failed);
+}
+
+void serviceFirmwareUpdateResult() {
+    const FirmwareUpdateResult result = firmwareUpdateResult.exchange(FirmwareUpdateResult::None);
+    if (result == FirmwareUpdateResult::ReadyToRestart) {
+        Serial.println("Firmware OTA written. Restarting into the new version.");
+        Serial.flush();
+        ESP.restart();
+    } else if (result == FirmwareUpdateResult::Failed) {
+        firmwareUpdating = false;
+        displayStatusColor(requestedStatusColor);
+        Serial.println("Firmware OTA failed. Restart the room-node to check the assigned package again.");
+    }
+}
+
+void checkCoreIotFirmware() {
+    static bool subscribedToFirmwareUpdates = false;
+    // Both SDK requests share one MQTT topic. Start OTA's request after the threshold request finishes.
+    if (!firmwareCheckPending || thresholdRequestPending.load() || firmwareUpdating
+        || WiFi.status() != WL_CONNECTED || !tb.connected()) {
+        return;
+    }
+    firmwareCheckPending = false;
+    const OTA_Update_Callback callback(
+        FIRMWARE_TITLE, FIRMWARE_VERSION, &firmwareUpdater, &onFirmwareUpdateFinished,
+        &onFirmwareUpdateProgress, &onFirmwareUpdateStarting, OTA_CHUNK_RETRIES, OTA_CHUNK_BYTES);
+    if (!subscribedToFirmwareUpdates) {
+        subscribedToFirmwareUpdates = firmwareUpdate.Subscribe_Firmware_Update(callback);
+        if (!subscribedToFirmwareUpdates) {
+            Serial.println("Firmware OTA subscription failed.");
+        }
+    }
+    if (!firmwareUpdate.Start_Firmware_Update(callback)) {
+        Serial.println("Could not check for an assigned firmware package.");
+    }
+}
+
 void setup() {
     Serial.begin(115200);
     Serial.println("SilverSense room-node is running");
+    Serial.printf("Firmware: %s %s\n", FIRMWARE_TITLE, FIRMWARE_VERSION);
 
     while (!Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL)) {
         Serial.println("I2C setup failed. Retrying...");
@@ -405,10 +506,14 @@ void serviceCoreIot() {
                     Serial.println("Bathroom threshold subscription failed.");
                 }
             }
-            const Attribute_Request_Callback<1U> request(&applySharedAttributes, 10000000ULL, nullptr, sharedKeys);
+            thresholdRequestPending.store(true);
+            const Attribute_Request_Callback<1U> request(
+                &onBathroomThresholdResponse, 10000000ULL, &onBathroomThresholdTimeout, sharedKeys);
             if (!attributeRequest.Shared_Attributes_Request(request)) {
+                thresholdRequestPending.store(false);
                 Serial.println("Bathroom threshold request failed.");
             }
+            firmwareCheckPending = true;
         } else {
             Serial.println("CoreIOT MQTT connection failed.");
         }
@@ -554,6 +659,8 @@ void loop() {
 
     servicePillServo(millis());
     serviceCoreIot();
+    serviceFirmwareUpdateResult();
+    checkCoreIotFirmware();
 
     const unsigned long now = millis();
     sampleMotion(now);
@@ -562,7 +669,7 @@ void loop() {
     publishPresenceChanges();
     serviceClockDisplay(now);
 
-    if (!pillGateOpen && now - lastTelemetryMs >= TELEMETRY_INTERVAL_MS) {
+    if (!pillGateOpen && !firmwareUpdating && now - lastTelemetryMs >= TELEMETRY_INTERVAL_MS) {
         lastTelemetryMs = now;
         publishEnvironment();
     }
