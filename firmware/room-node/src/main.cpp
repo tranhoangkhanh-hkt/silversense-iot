@@ -1,4 +1,5 @@
 #include <array>
+#include <cstring>
 
 #include <Arduino.h>
 #include <Arduino_MQTT_Client.h>
@@ -6,6 +7,7 @@
 #include <DHT20.h>
 #define DECODE_NEC
 #include <IRremote.hpp>
+#include <Server_Side_RPC.h>
 #include <Shared_Attribute_Update.h>
 #include <ThingsBoard.h>
 #include <WiFi.h>
@@ -23,6 +25,11 @@ constexpr unsigned long ECHO_TIMEOUT_US = 25000;
 constexpr float TEMPERATURE_ALPHA = 0.3f;
 constexpr float DISTANCE_ALPHA = 0.4f;
 constexpr char BATHROOM_THRESHOLD_KEY[] = "bathroom_presence_cm";
+constexpr char BEDSIDE_FAN_METHOD[] = "setBedsideFan";
+constexpr unsigned int FAN_PWM_FREQUENCY_HZ = 1000;
+constexpr unsigned int FAN_PWM_RESOLUTION_BITS = 8;
+constexpr int FAN_MAX_SPEED = 100;
+constexpr int FAN_MAX_DUTY = (1 << FAN_PWM_RESOLUTION_BITS) - 1;
 
 static_assert(LIGHT_ADC_DARK != LIGHT_ADC_BRIGHT, "Light ADC calibration endpoints must differ");
 static_assert(!IR_REMOTE_CONFIGURED || IR_BTN_PILL_OK != IR_BTN_SOS, "Choose two distinct IR commands");
@@ -32,7 +39,14 @@ WiFiClient wifiClient;
 Arduino_MQTT_Client mqttClient(wifiClient);
 Shared_Attribute_Update<1U, 1U> sharedAttributes;
 Attribute_Request<1U, 1U> attributeRequest;
-const std::array<IAPI_Implementation*, 2U> coreIotApis = {&sharedAttributes, &attributeRequest};
+
+class RoomRpc : public Server_Side_RPC<1U, 1U> {
+public:
+    void Process_Json_Response(const char* topic, const JsonDocument& request) override;
+};
+
+RoomRpc roomRpc;
+const std::array<IAPI_Implementation*, 3U> coreIotApis = {&sharedAttributes, &attributeRequest, &roomRpc};
 ThingsBoard tb(mqttClient, 256, 256, Default_Max_Stack_Size, coreIotApis);
 
 unsigned long pirStartedMs = 0;
@@ -41,9 +55,54 @@ bool bathroomOccupied = false;
 bool motionPending = true;
 bool bathroomPending = true;
 bool fanStatePending = true;
+bool fanPwmReady = false;
+int bedsideFanSpeed = 0;
 float bathroomThresholdCm = 50.0f;
 float distanceCm = 0.0f;
 bool distanceValid = false;
+
+void RoomRpc::Process_Json_Response(const char* topic, const JsonDocument& request) {
+    // ThingsBoard SDK 0.15.0 matches by prefix. Require the complete actuator command.
+    const char* method = request["method"].as<const char*>();
+    if (method != nullptr && std::strcmp(method, BEDSIDE_FAN_METHOD) == 0) {
+        Server_Side_RPC<1U, 1U>::Process_Json_Response(topic, request);
+        return;
+    }
+
+    StaticJsonDocument<JSON_OBJECT_SIZE(1)> response;
+    response["error"] = "unknown method";
+    const unsigned int requestId = Helper::parseRequestId(RPC_REQUEST_TOPIC, topic);
+    char responseTopic[64];
+    snprintf(responseTopic, sizeof(responseTopic), RPC_SEND_RESPONSE_TOPIC, requestId);
+    tb.Send_Json(responseTopic, response, Helper::Measure_Json(response));
+}
+
+void setBedsideFan(const JsonVariantConst& params, JsonDocument& response) {
+    const JsonVariantConst requestedSpeed = params.is<JsonObjectConst>() ? params["speed"] : params;
+    if (!requestedSpeed.is<int>()) {
+        response["error"] = "speed must be an integer from 0 to 100";
+        return;
+    }
+
+    const int speed = requestedSpeed.as<int>();
+    if (speed < 0 || speed > FAN_MAX_SPEED) {
+        response["error"] = "speed is outside 0 to 100";
+        return;
+    }
+
+    const int duty = (speed * FAN_MAX_DUTY + FAN_MAX_SPEED / 2) / FAN_MAX_SPEED;
+    if (!fanPwmReady || !ledcWrite(PIN_FAN_PWM, duty)) {
+        response["error"] = "fan PWM unavailable";
+        return;
+    }
+
+    if (bedsideFanSpeed != speed) {
+        bedsideFanSpeed = speed;
+        fanStatePending = true;
+    }
+    response["speed"] = bedsideFanSpeed;
+    Serial.printf("Bedside fan: %d %% (PWM %d)\n", bedsideFanSpeed, duty);
+}
 
 void applySharedAttributes(const JsonObjectConst& attributes) {
     const JsonVariantConst threshold = attributes[BATHROOM_THRESHOLD_KEY];
@@ -73,6 +132,18 @@ void setup() {
     digitalWrite(PIN_US_TRIG, LOW);
     pinMode(PIN_US_ECHO, INPUT);
     IrReceiver.begin(PIN_IR_RECV);
+
+    pinMode(PIN_FAN_PWM, OUTPUT);
+    digitalWrite(PIN_FAN_PWM, LOW);
+    fanPwmReady = ledcAttach(PIN_FAN_PWM, FAN_PWM_FREQUENCY_HZ, FAN_PWM_RESOLUTION_BITS)
+        && ledcWrite(PIN_FAN_PWM, 0);
+    if (!fanPwmReady) {
+        Serial.println("Bedside fan PWM setup failed.");
+    }
+    const RPC_Callback fanCallback(BEDSIDE_FAN_METHOD, &setBedsideFan);
+    if (!roomRpc.RPC_Subscribe(fanCallback)) {
+        Serial.println("Bedside fan RPC registration failed.");
+    }
 
     WiFi.mode(WIFI_STA);
     WiFi.setAutoReconnect(true);
@@ -209,7 +280,7 @@ void publishPresenceChanges() {
         bathroomPending = !tb.sendTelemetryData("bathroom_occupied", bathroomOccupied);
     }
     if (fanStatePending) {
-        fanStatePending = !tb.sendTelemetryData("bedside_fan", 0);
+        fanStatePending = !tb.sendTelemetryData("bedside_fan", bedsideFanSpeed);
     }
 }
 
