@@ -1,4 +1,4 @@
-paho-mqtt>=2.0
+paho-mqtt>=2.2.0
 requests>=2.31
 python-dotenv>=1.0
 pyserial>=3.5
