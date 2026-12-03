@@ -15,6 +15,7 @@
 #include <ThingsBoard.h>
 #include <WiFi.h>
 #include <Wire.h>
+#include <esp_timer.h>
 
 #include "pins.h"
 #include "secrets.h"
@@ -32,9 +33,14 @@ constexpr char BEDSIDE_FAN_METHOD[] = "setBedsideFan";
 constexpr char SHOW_MESSAGE_METHOD[] = "showMessage";
 constexpr char SET_STATUS_METHOD[] = "setStatus";
 constexpr char DISPENSE_PILL_METHOD[] = "dispensePill";
-constexpr size_t ROOM_RPC_COUNT = 4;
+constexpr char SET_CLOCK_METHOD[] = "setClock";
+constexpr size_t ROOM_RPC_COUNT = 5;
 constexpr uint8_t LCD_COLUMNS = 16;
 constexpr uint8_t LCD_ROWS = 2;
+constexpr unsigned long LCD_MESSAGE_HOLD_MS = 5000;
+constexpr unsigned long CLOCK_REFRESH_INTERVAL_MS = 250;
+constexpr unsigned int CLOCK_UTC_OFFSET_SECONDS = 7 * 60 * 60;
+constexpr double CLOCK_MAX_SCALE = 120.0;
 constexpr unsigned int FAN_PWM_FREQUENCY_HZ = 1000;
 constexpr unsigned int FAN_PWM_RESOLUTION_BITS = 8;
 constexpr int FAN_MAX_SPEED = 100;
@@ -83,6 +89,13 @@ unsigned long pillGateOpenedMs = 0;
 float bathroomThresholdCm = 50.0f;
 float distanceCm = 0.0f;
 bool distanceValid = false;
+bool clockConfigured = false;
+uint32_t clockEpochSeconds = 0;
+double clockScale = 1.0;
+int64_t clockSyncedUs = 0;
+int displayedClockMinute = -1;
+bool lcdMessageVisible = false;
+unsigned long lcdMessageShownMs = 0;
 
 void setBedsideFan(const JsonVariantConst& params, JsonDocument& response) {
     const JsonVariantConst requestedSpeed = params.is<JsonObjectConst>() ? params["speed"] : params;
@@ -145,6 +158,16 @@ bool displayLcdMessage(const char* line1, const char* line2) {
     return true;
 }
 
+bool showTemporaryMessage(const char* line1, const char* line2) {
+    if (!displayLcdMessage(line1, line2)) {
+        return false;
+    }
+    lcdMessageVisible = true;
+    lcdMessageShownMs = millis();
+    displayedClockMinute = -1;
+    return true;
+}
+
 void showMessage(const JsonVariantConst& params, JsonDocument& response) {
     const JsonString line1 = params["l1"].as<JsonString>();
     const JsonString line2 = params["l2"].as<JsonString>();
@@ -152,7 +175,7 @@ void showMessage(const JsonVariantConst& params, JsonDocument& response) {
         response["error"] = "l1 and l2 must be printable ASCII strings of up to 16 characters";
         return;
     }
-    if (!displayLcdMessage(line1.c_str(), line2.c_str())) {
+    if (!showTemporaryMessage(line1.c_str(), line2.c_str())) {
         response["error"] = "LCD unavailable";
         return;
     }
@@ -201,7 +224,7 @@ void dispensePill(const JsonVariantConst& params, JsonDocument& response) {
         response["error"] = "pill servo unavailable";
         return;
     }
-    if (!displayLcdMessage("Uong thuoc", "")) {
+    if (!showTemporaryMessage("Uong thuoc", "")) {
         response["error"] = "LCD unavailable";
         return;
     }
@@ -227,11 +250,54 @@ void servicePillServo(unsigned long now) {
     }
 }
 
+void setClock(const JsonVariantConst& params, JsonDocument& response) {
+    const JsonVariantConst epochParam = params["epoch"];
+    const JsonVariantConst scaleParam = params["scale"];
+    const double requestedScale = scaleParam.as<double>();
+    if (!epochParam.is<uint32_t>() || !scaleParam.is<double>()
+        || !(requestedScale > 0.0 && requestedScale <= CLOCK_MAX_SCALE)) {
+        response["error"] = "epoch must be Unix seconds and scale must be greater than 0 and at most 120";
+        return;
+    }
+
+    clockEpochSeconds = epochParam.as<uint32_t>();
+    clockScale = requestedScale;
+    clockSyncedUs = esp_timer_get_time();
+    clockConfigured = true;
+    displayedClockMinute = -1;
+    response["ok"] = true;
+}
+
+void serviceClockDisplay(unsigned long now) {
+    static unsigned long lastRefreshMs = 0;
+    if (!clockConfigured || now - lastRefreshMs < CLOCK_REFRESH_INTERVAL_MS
+        || (lcdMessageVisible && now - lcdMessageShownMs < LCD_MESSAGE_HOLD_MS)) {
+        return;
+    }
+    lastRefreshMs = now;
+
+    const double elapsedSeconds = (esp_timer_get_time() - clockSyncedUs) / 1000000.0;
+    const uint64_t localSeconds = static_cast<uint64_t>(clockEpochSeconds) + CLOCK_UTC_OFFSET_SECONDS
+        + static_cast<uint64_t>(elapsedSeconds * clockScale);
+    const int minuteOfDay = (localSeconds % 86400) / 60;
+    if (minuteOfDay == displayedClockMinute) {
+        return;
+    }
+
+    char line[LCD_COLUMNS + 1];
+    snprintf(line, sizeof(line), "Gio ao %02d:%02d", minuteOfDay / 60, minuteOfDay % 60);
+    if (displayLcdMessage("SilverSense", line)) {
+        displayedClockMinute = minuteOfDay;
+        lcdMessageVisible = false;
+    }
+}
+
 const std::array<RPC_Callback, ROOM_RPC_COUNT> roomRpcCallbacks = {
     RPC_Callback(BEDSIDE_FAN_METHOD, &setBedsideFan),
     RPC_Callback(SHOW_MESSAGE_METHOD, &showMessage),
     RPC_Callback(SET_STATUS_METHOD, &setStatus),
     RPC_Callback(DISPENSE_PILL_METHOD, &dispensePill),
+    RPC_Callback(SET_CLOCK_METHOD, &setClock),
 };
 
 void RoomRpc::Process_Json_Response(const char* topic, const JsonDocument& request) {
@@ -494,6 +560,7 @@ void loop() {
     sampleBathroom(now);
     pollRemote();
     publishPresenceChanges();
+    serviceClockDisplay(now);
 
     if (!pillGateOpen && now - lastTelemetryMs >= TELEMETRY_INTERVAL_MS) {
         lastTelemetryMs = now;
