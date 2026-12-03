@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <array>
 #include <cstring>
 
@@ -7,6 +8,7 @@
 #include <DHT20.h>
 #define DECODE_NEC
 #include <IRremote.hpp>
+#include <LiquidCrystal_PCF8574.h>
 #include <Server_Side_RPC.h>
 #include <Shared_Attribute_Update.h>
 #include <ThingsBoard.h>
@@ -26,6 +28,10 @@ constexpr float TEMPERATURE_ALPHA = 0.3f;
 constexpr float DISTANCE_ALPHA = 0.4f;
 constexpr char BATHROOM_THRESHOLD_KEY[] = "bathroom_presence_cm";
 constexpr char BEDSIDE_FAN_METHOD[] = "setBedsideFan";
+constexpr char SHOW_MESSAGE_METHOD[] = "showMessage";
+constexpr size_t ROOM_RPC_COUNT = 2;
+constexpr uint8_t LCD_COLUMNS = 16;
+constexpr uint8_t LCD_ROWS = 2;
 constexpr unsigned int FAN_PWM_FREQUENCY_HZ = 1000;
 constexpr unsigned int FAN_PWM_RESOLUTION_BITS = 8;
 constexpr int FAN_MAX_SPEED = 100;
@@ -35,12 +41,13 @@ static_assert(LIGHT_ADC_DARK != LIGHT_ADC_BRIGHT, "Light ADC calibration endpoin
 static_assert(!IR_REMOTE_CONFIGURED || IR_BTN_PILL_OK != IR_BTN_SOS, "Choose two distinct IR commands");
 
 DHT20 dht20(&Wire);
+LiquidCrystal_PCF8574 lcd(I2C_ADDR_LCD);
 WiFiClient wifiClient;
 Arduino_MQTT_Client mqttClient(wifiClient);
 Shared_Attribute_Update<1U, 1U> sharedAttributes;
 Attribute_Request<1U, 1U> attributeRequest;
 
-class RoomRpc : public Server_Side_RPC<1U, 1U> {
+class RoomRpc : public Server_Side_RPC<ROOM_RPC_COUNT, 1U> {
 public:
     void Process_Json_Response(const char* topic, const JsonDocument& request) override;
 };
@@ -60,22 +67,6 @@ int bedsideFanSpeed = 0;
 float bathroomThresholdCm = 50.0f;
 float distanceCm = 0.0f;
 bool distanceValid = false;
-
-void RoomRpc::Process_Json_Response(const char* topic, const JsonDocument& request) {
-    // ThingsBoard SDK 0.15.0 matches by prefix. Require the complete actuator command.
-    const char* method = request["method"].as<const char*>();
-    if (method != nullptr && std::strcmp(method, BEDSIDE_FAN_METHOD) == 0) {
-        Server_Side_RPC<1U, 1U>::Process_Json_Response(topic, request);
-        return;
-    }
-
-    StaticJsonDocument<JSON_OBJECT_SIZE(1)> response;
-    response["error"] = "unknown method";
-    const unsigned int requestId = Helper::parseRequestId(RPC_REQUEST_TOPIC, topic);
-    char responseTopic[64];
-    snprintf(responseTopic, sizeof(responseTopic), RPC_SEND_RESPONSE_TOPIC, requestId);
-    tb.Send_Json(responseTopic, response, Helper::Measure_Json(response));
-}
 
 void setBedsideFan(const JsonVariantConst& params, JsonDocument& response) {
     const JsonVariantConst requestedSpeed = params.is<JsonObjectConst>() ? params["speed"] : params;
@@ -102,6 +93,73 @@ void setBedsideFan(const JsonVariantConst& params, JsonDocument& response) {
     }
     response["speed"] = bedsideFanSpeed;
     Serial.printf("Bedside fan: %d %% (PWM %d)\n", bedsideFanSpeed, duty);
+}
+
+bool isLcdLine(JsonString text) {
+    if (text.isNull() || text.size() > LCD_COLUMNS) {
+        return false;
+    }
+    for (size_t index = 0; index < text.size(); ++index) {
+        const unsigned char character = text.c_str()[index];
+        if (character < ' ' || character > '~') {
+            return false;
+        }
+    }
+    return true;
+}
+
+void showMessage(const JsonVariantConst& params, JsonDocument& response) {
+    const JsonString line1 = params["l1"].as<JsonString>();
+    const JsonString line2 = params["l2"].as<JsonString>();
+    if (!isLcdLine(line1) || !isLcdLine(line2)) {
+        response["error"] = "l1 and l2 must be printable ASCII strings of up to 16 characters";
+        return;
+    }
+
+    static bool lcdInitialized = false;
+    Wire.beginTransmission(I2C_ADDR_LCD);
+    if (Wire.endTransmission() != 0) {
+        lcdInitialized = false;
+        response["error"] = "LCD unavailable";
+        return;
+    }
+    if (!lcdInitialized) {
+        lcd.begin(LCD_COLUMNS, LCD_ROWS, Wire);
+        lcd.setBacklight(255);
+        lcdInitialized = true;
+    }
+
+    lcd.clear();
+    lcd.setCursor(0, 0);
+    lcd.print(line1.c_str());
+    lcd.setCursor(0, 1);
+    lcd.print(line2.c_str());
+    response["ok"] = true;
+}
+
+const std::array<RPC_Callback, ROOM_RPC_COUNT> roomRpcCallbacks = {
+    RPC_Callback(BEDSIDE_FAN_METHOD, &setBedsideFan),
+    RPC_Callback(SHOW_MESSAGE_METHOD, &showMessage),
+};
+
+void RoomRpc::Process_Json_Response(const char* topic, const JsonDocument& request) {
+    // ThingsBoard SDK 0.15.0 matches by prefix. Require the complete command name.
+    const char* method = request["method"].as<const char*>();
+    const bool knownMethod = method != nullptr && std::any_of(
+        roomRpcCallbacks.begin(), roomRpcCallbacks.end(), [method](const RPC_Callback& callback) {
+            return std::strcmp(method, callback.Get_Name()) == 0;
+        });
+    if (knownMethod) {
+        Server_Side_RPC<ROOM_RPC_COUNT, 1U>::Process_Json_Response(topic, request);
+        return;
+    }
+
+    StaticJsonDocument<JSON_OBJECT_SIZE(1)> response;
+    response["error"] = "unknown method";
+    const unsigned int requestId = Helper::parseRequestId(RPC_REQUEST_TOPIC, topic);
+    char responseTopic[64];
+    snprintf(responseTopic, sizeof(responseTopic), RPC_SEND_RESPONSE_TOPIC, requestId);
+    tb.Send_Json(responseTopic, response, Helper::Measure_Json(response));
 }
 
 void applySharedAttributes(const JsonObjectConst& attributes) {
@@ -140,9 +198,8 @@ void setup() {
     if (!fanPwmReady) {
         Serial.println("Bedside fan PWM setup failed.");
     }
-    const RPC_Callback fanCallback(BEDSIDE_FAN_METHOD, &setBedsideFan);
-    if (!roomRpc.RPC_Subscribe(fanCallback)) {
-        Serial.println("Bedside fan RPC registration failed.");
+    if (!roomRpc.RPC_Subscribe(roomRpcCallbacks.begin(), roomRpcCallbacks.end())) {
+        Serial.println("Room RPC registration failed.");
     }
 
     WiFi.mode(WIFI_STA);
