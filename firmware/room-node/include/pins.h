@@ -24,6 +24,8 @@
 
 // ---- Servo hộp thuốc (header G 5V S) ----
 #define PIN_SERVO           5   // chân S của D2 [VERIFY]
+#define SERVO_CLOSED_US  1000   // [VERIFY] Xung vị trí đóng
+#define SERVO_OPEN_US    1600   // [VERIFY] Xung vị trí nhả thuốc
 
 // ---- Onboard ----
 #define PIN_NEOPIXEL       45   // ✅

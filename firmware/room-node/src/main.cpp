@@ -2,6 +2,7 @@
 #include <array>
 #include <cstring>
 
+#include <Adafruit_NeoPixel.h>
 #include <Arduino.h>
 #include <Arduino_MQTT_Client.h>
 #include <Attribute_Request.h>
@@ -29,19 +30,31 @@ constexpr float DISTANCE_ALPHA = 0.4f;
 constexpr char BATHROOM_THRESHOLD_KEY[] = "bathroom_presence_cm";
 constexpr char BEDSIDE_FAN_METHOD[] = "setBedsideFan";
 constexpr char SHOW_MESSAGE_METHOD[] = "showMessage";
-constexpr size_t ROOM_RPC_COUNT = 2;
+constexpr char SET_STATUS_METHOD[] = "setStatus";
+constexpr char DISPENSE_PILL_METHOD[] = "dispensePill";
+constexpr size_t ROOM_RPC_COUNT = 4;
 constexpr uint8_t LCD_COLUMNS = 16;
 constexpr uint8_t LCD_ROWS = 2;
 constexpr unsigned int FAN_PWM_FREQUENCY_HZ = 1000;
 constexpr unsigned int FAN_PWM_RESOLUTION_BITS = 8;
 constexpr int FAN_MAX_SPEED = 100;
 constexpr int FAN_MAX_DUTY = (1 << FAN_PWM_RESOLUTION_BITS) - 1;
+constexpr unsigned int SERVO_PWM_HZ = 50;
+constexpr unsigned int SERVO_PWM_BITS = 14;
+constexpr unsigned long SERVO_OPEN_MS = 700;
+constexpr unsigned long DISPENSE_COOLDOWN_MS = 2000;
+constexpr uint32_t STATUS_GREEN = 0x00FF00;
+constexpr uint32_t STATUS_YELLOW = 0xFFFF00;
+constexpr uint32_t STATUS_RED = 0xFF0000;
+constexpr uint32_t STATUS_BLUE = 0x0000FF;
 
 static_assert(LIGHT_ADC_DARK != LIGHT_ADC_BRIGHT, "Light ADC calibration endpoints must differ");
 static_assert(!IR_REMOTE_CONFIGURED || IR_BTN_PILL_OK != IR_BTN_SOS, "Choose two distinct IR commands");
+static_assert(SERVO_CLOSED_US != SERVO_OPEN_US, "Servo open and closed positions must differ");
 
 DHT20 dht20(&Wire);
 LiquidCrystal_PCF8574 lcd(I2C_ADDR_LCD);
+Adafruit_NeoPixel statusPixel(NEOPIXEL_COUNT, PIN_NEOPIXEL, NEO_GRB + NEO_KHZ800);
 WiFiClient wifiClient;
 Arduino_MQTT_Client mqttClient(wifiClient);
 Shared_Attribute_Update<1U, 1U> sharedAttributes;
@@ -64,6 +77,9 @@ bool bathroomPending = true;
 bool fanStatePending = true;
 bool fanPwmReady = false;
 int bedsideFanSpeed = 0;
+bool servoReady = false;
+bool pillGateOpen = false;
+unsigned long pillGateOpenedMs = 0;
 float bathroomThresholdCm = 50.0f;
 float distanceCm = 0.0f;
 bool distanceValid = false;
@@ -108,20 +124,12 @@ bool isLcdLine(JsonString text) {
     return true;
 }
 
-void showMessage(const JsonVariantConst& params, JsonDocument& response) {
-    const JsonString line1 = params["l1"].as<JsonString>();
-    const JsonString line2 = params["l2"].as<JsonString>();
-    if (!isLcdLine(line1) || !isLcdLine(line2)) {
-        response["error"] = "l1 and l2 must be printable ASCII strings of up to 16 characters";
-        return;
-    }
-
+bool displayLcdMessage(const char* line1, const char* line2) {
     static bool lcdInitialized = false;
     Wire.beginTransmission(I2C_ADDR_LCD);
     if (Wire.endTransmission() != 0) {
         lcdInitialized = false;
-        response["error"] = "LCD unavailable";
-        return;
+        return false;
     }
     if (!lcdInitialized) {
         lcd.begin(LCD_COLUMNS, LCD_ROWS, Wire);
@@ -131,15 +139,99 @@ void showMessage(const JsonVariantConst& params, JsonDocument& response) {
 
     lcd.clear();
     lcd.setCursor(0, 0);
-    lcd.print(line1.c_str());
+    lcd.print(line1);
     lcd.setCursor(0, 1);
-    lcd.print(line2.c_str());
+    lcd.print(line2);
+    return true;
+}
+
+void showMessage(const JsonVariantConst& params, JsonDocument& response) {
+    const JsonString line1 = params["l1"].as<JsonString>();
+    const JsonString line2 = params["l2"].as<JsonString>();
+    if (!isLcdLine(line1) || !isLcdLine(line2)) {
+        response["error"] = "l1 and l2 must be printable ASCII strings of up to 16 characters";
+        return;
+    }
+    if (!displayLcdMessage(line1.c_str(), line2.c_str())) {
+        response["error"] = "LCD unavailable";
+        return;
+    }
     response["ok"] = true;
+}
+
+void displayStatusColor(uint32_t color) {
+    statusPixel.setPixelColor(0, color);
+    statusPixel.show();
+}
+
+void setStatus(const JsonVariantConst& params, JsonDocument& response) {
+    const JsonString color = params["color"].as<JsonString>();
+    if (color == "green") {
+        displayStatusColor(STATUS_GREEN);
+    } else if (color == "yellow") {
+        displayStatusColor(STATUS_YELLOW);
+    } else if (color == "red") {
+        displayStatusColor(STATUS_RED);
+    } else if (color == "blue") {
+        displayStatusColor(STATUS_BLUE);
+    } else {
+        response["error"] = "color must be green, yellow, red, or blue";
+        return;
+    }
+    response["ok"] = true;
+}
+
+bool writePillServo(unsigned int pulseUs) {
+    constexpr uint32_t periodUs = 1000000U / SERVO_PWM_HZ;
+    constexpr uint32_t dutySteps = 1U << SERVO_PWM_BITS;
+    return ledcWrite(PIN_SERVO, (pulseUs * dutySteps + periodUs / 2) / periodUs);
+}
+
+void dispensePill(const JsonVariantConst& params, JsonDocument& response) {
+    if (!params.is<JsonObjectConst>() || params.size() != 0) {
+        response["error"] = "dispensePill requires an empty object";
+        return;
+    }
+    static bool dispensedBefore = false;
+    if (pillGateOpen || (dispensedBefore && millis() - pillGateOpenedMs < DISPENSE_COOLDOWN_MS)) {
+        response["error"] = "pill dispenser busy";
+        return;
+    }
+    if (!servoReady) {
+        response["error"] = "pill servo unavailable";
+        return;
+    }
+    if (!displayLcdMessage("Uong thuoc", "")) {
+        response["error"] = "LCD unavailable";
+        return;
+    }
+    if (!writePillServo(SERVO_OPEN_US)) {
+        response["error"] = "pill servo unavailable";
+        return;
+    }
+
+    pillGateOpen = true;
+    dispensedBefore = true;
+    pillGateOpenedMs = millis();
+    displayStatusColor(STATUS_YELLOW);
+    response["ok"] = true;
+}
+
+void servicePillServo(unsigned long now) {
+    if (pillGateOpen && now - pillGateOpenedMs >= SERVO_OPEN_MS) {
+        pillGateOpen = false;
+        servoReady = writePillServo(SERVO_CLOSED_US);
+        if (!servoReady) {
+            Serial.println("Pill servo failed to close.");
+        }
+    }
 }
 
 const std::array<RPC_Callback, ROOM_RPC_COUNT> roomRpcCallbacks = {
     RPC_Callback(BEDSIDE_FAN_METHOD, &setBedsideFan),
     RPC_Callback(SHOW_MESSAGE_METHOD, &showMessage),
+    RPC_Callback(SET_STATUS_METHOD, &setStatus),
+    RPC_Callback(DISPENSE_PILL_METHOD, &dispensePill),
 };
 
 void RoomRpc::Process_Json_Response(const char* topic, const JsonDocument& request) {
@@ -198,6 +290,13 @@ void setup() {
     if (!fanPwmReady) {
         Serial.println("Bedside fan PWM setup failed.");
     }
+    statusPixel.begin();
+    statusPixel.setBrightness(32);
+    displayStatusColor(STATUS_GREEN);
+    servoReady = ledcAttach(PIN_SERVO, SERVO_PWM_HZ, SERVO_PWM_BITS) && writePillServo(SERVO_CLOSED_US);
+    if (!servoReady) {
+        Serial.println("Pill servo PWM setup failed.");
+    }
     if (!roomRpc.RPC_Subscribe(roomRpcCallbacks.begin(), roomRpcCallbacks.end())) {
         Serial.println("Room RPC registration failed.");
     }
@@ -219,6 +318,9 @@ void serviceCoreIot() {
 
     if (tb.connected()) {
         tb.loop();
+        return;
+    }
+    if (pillGateOpen) {
         return;
     }
 
@@ -384,6 +486,7 @@ void publishEnvironment() {
 void loop() {
     static unsigned long lastTelemetryMs = 0;
 
+    servicePillServo(millis());
     serviceCoreIot();
 
     const unsigned long now = millis();
@@ -392,7 +495,7 @@ void loop() {
     pollRemote();
     publishPresenceChanges();
 
-    if (now - lastTelemetryMs >= TELEMETRY_INTERVAL_MS) {
+    if (!pillGateOpen && now - lastTelemetryMs >= TELEMETRY_INTERVAL_MS) {
         lastTelemetryMs = now;
         publishEnvironment();
     }
