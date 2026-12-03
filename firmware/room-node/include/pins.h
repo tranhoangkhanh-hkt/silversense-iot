@@ -19,6 +19,8 @@
 
 // ---- Cổng vàng (analog) — dùng ADC1, an toàn khi bật Wi-Fi ----
 #define PIN_LIGHT_ADC       1   // cổng A1–A0: cảm biến ánh sáng = A0 [VERIFY]
+#define LIGHT_ADC_DARK      0   // [VERIFY] Số ADC đo được khi tối
+#define LIGHT_ADC_BRIGHT 4095   // [VERIFY] Số ADC đo được khi sáng
 
 // ---- Servo hộp thuốc (header G 5V S) ----
 #define PIN_SERVO           5   // chân S của D2 [VERIFY]
