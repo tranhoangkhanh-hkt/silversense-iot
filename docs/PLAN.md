@@ -59,14 +59,14 @@ Tổng kế hoạch là 12 điểm kỹ thuật, chỉ cần 8: các mục lõi 
 
 Huy làm lần lượt H1 → H6. Xem [hướng dẫn từng bước](HANDOVER.md#4-chặng-1--huy-làm-từng-bước) và dùng [contracts.md §3](contracts.md) để đối chiếu dữ liệu và lệnh.
 
-| | ID | Việc | Xong khi | Bằng chứng và mã điểm |
+| Tiến độ | ID | Việc | Xong khi | Bằng chứng và mã điểm |
 |---|---|---|---|---|
-| [ ] | H1 🏠🔬 | Build mẫu `OTA_update`, dựng project riêng cho `room-node` | `pio run -d firmware/room-node` qua. Khi có mạch, nạp được và thấy log khởi động | Log build/Serial |
-| [ ] | H2 🏠🔬 | Viết I2C scanner, GPIO finder và IR dump. Ghi cách chạy YoloUNO trong `docs/lab/bringup-checklist.md` | Công cụ build được. Ở lab thấy DHT20/LCD, xác minh GPIO và đọc mã remote | Ảnh đấu dây và kết quả dò |
-| [ ] | H3 🏠🔬 | Đọc DHT20 và ánh sáng, gửi telemetry qua ThingsBoard SDK | `temperature`, `humidity` và `light` xuất hiện trên `ss-room-node` với giá trị hợp lý | Latest telemetry, F01/T11 |
-| [ ] | H4 🏠🔬 | Thêm PIR, siêu âm, ngưỡng `bathroom_presence_cm` và remote IR | Dashboard thấy lần lượt thay đổi hiện diện, xác nhận uống thuốc và SOS | Log sự kiện, F04–F06 |
-| [ ] | H5 🏠🔬 | Thêm quạt PWM, LCD, NeoPixel, servo và các RPC theo contract | Lệnh từ CoreIOT chạy đúng trên thiết bị và trả kết quả. Lệnh sai được xử lý | Video điều khiển, F02/F04, T11/T12 |
-| [ ] | H6 🏠🔬 | Xác minh phân vùng app cho OTA. Thực hiện cập nhật `1.0 → 1.1` từ CoreIOT | Phiên bản báo về đổi sang `1.1` và telemetry tiếp tục sau khi khởi động lại | Log trước/sau và video, F12/T14 |
+| ✅ Build qua · ⬜ Chờ lab | H1 🏠🔬 | Build mẫu `OTA_update`, dựng project riêng cho `room-node` | `pio run -d firmware/room-node` qua. Khi có mạch, nạp được và thấy log khởi động | Log build/Serial |
+| ✅ Build qua · ⬜ Chờ lab | H2 🏠🔬 | Viết I2C scanner, GPIO finder và IR dump. Ghi cách chạy YoloUNO trong [checklist lab](lab/bringup-checklist.md) | Công cụ build được. Ở lab thấy DHT20/LCD, xác minh GPIO và đọc mã remote | Ảnh đấu dây và kết quả dò |
+| ✅ Build qua · ⬜ Chờ lab | H3 🏠🔬 | Đọc DHT20 và ánh sáng, gửi telemetry qua ThingsBoard SDK | `temperature`, `humidity` và `light` xuất hiện trên `ss-room-node` với giá trị hợp lý | Latest telemetry, F01/T11 |
+| ✅ Build qua · ⬜ Chờ lab | H4 🏠🔬 | Thêm PIR, siêu âm, ngưỡng `bathroom_presence_cm` và remote IR | Dashboard thấy lần lượt thay đổi hiện diện, xác nhận uống thuốc và SOS | Log sự kiện, F04–F06 |
+| ✅ Build qua · ⬜ Chờ lab | H5 🏠🔬 | Thêm quạt PWM, LCD, NeoPixel, servo và các RPC theo contract | Lệnh từ CoreIOT chạy đúng trên thiết bị và trả kết quả. Lệnh sai được xử lý | Video điều khiển, F02/F04, T11/T12 |
+| ✅ Build 1.0 và 1.1 qua · ⬜ Chờ OTA ở lab | H6 🏠🔬 | Xác minh phân vùng app cho OTA. Thực hiện cập nhật `1.0 → 1.1` từ CoreIOT | Phiên bản báo về đổi sang `1.1` và telemetry tiếp tục sau khi khởi động lại | Log trước/sau và video, F12/T14 |
 
 **Bàn giao để Như Ý bắt đầu Y1.** Huy gửi mã commit của bản build, cấu hình GPIO đã xác minh, cách tái hiện một luồng (thử nóng hoặc tối + chuyển động), log OTA và vị trí bằng chứng. Chạy thử luồng từ room-node qua CoreIOT đến gateway bằng `actuator_sim.py` nếu actuator thật chưa có. Các ca còn chờ thiết bị ghi rõ trạng thái và hẹn lượt kiểm tra.
 
