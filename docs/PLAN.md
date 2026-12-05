@@ -1,4 +1,4 @@
-# SilverSense: Kế hoạch theo task (v2, 03/12/2026)
+https://github.com/tranhoangkhanh-hkt/silversense-iot.git# SilverSense: Kế hoạch theo task (v2, 03/12/2026)
 
 > Không chia theo giờ: xong task nào thì sang task kế tiếp trong hàng của mình. Đánh dấu `[x]` khi xong rồi commit.
 > 🏠 = làm ở nhà, 🔬 = cần thiết bị ở lab. Chốt lịch thiết bị cho cả hai chặng. Huy chuẩn bị bản build room-node trước lượt lab của mình.
