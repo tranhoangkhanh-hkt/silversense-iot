@@ -11,21 +11,21 @@
 #define I2C_ADDR_LCD       0x21
 
 // ---- Cổng trắng (digital) ----
-#define PIN_US_TRIG         6   // cổng D4–D3: siêu âm trig = D3  [VERIFY]
-#define PIN_US_ECHO         7   //               siêu âm echo = D4 [VERIFY]
-#define PIN_FAN_PWM         8   // cổng D6–D5: quạt mini = D5      [VERIFY]
-#define PIN_PIR            10   // cổng D8–D7: PIR = D7            [VERIFY]
-#define PIN_IR_RECV        18   // cổng D10–D9: mắt thu IR = D9    [VERIFY]
+#define PIN_US_TRIG         6   // cổng D4–D3: siêu âm trig = D3  ✅ lab 04/12
+#define PIN_US_ECHO         7   //               siêu âm echo = D4 ✅ lab 04/12
+#define PIN_FAN_PWM         8   // cổng D6–D5: quạt mini = D5      ✅ lab 04/12
+#define PIN_PIR            10   // cổng D8–D7: PIR = D7            ✅ lab 04/12
+#define PIN_IR_RECV        18   // cổng D10–D9: mắt thu IR = D9    ✅ lab 04/12
 
 // ---- Cổng vàng (analog) — dùng ADC1, an toàn khi bật Wi-Fi ----
-#define PIN_LIGHT_ADC       1   // cổng A1–A0: cảm biến ánh sáng = A0 [VERIFY]
-#define LIGHT_ADC_DARK      0   // [VERIFY] Số ADC đo được khi tối
-#define LIGHT_ADC_BRIGHT 4095   // [VERIFY] Số ADC đo được khi sáng
+#define PIN_LIGHT_ADC       1   // cổng A1–A0: cảm biến ánh sáng = A0 ✅ lab 04/12
+#define LIGHT_ADC_DARK    474   // ✅ lab 04/12: lấy tay che kín cảm biến
+#define LIGHT_ADC_BRIGHT 4095   // ✅ lab 04/12: rọi đèn flash điện thoại (bão hòa); đèn phòng ≈ 3200–3400
 
 // ---- Servo hộp thuốc (header G 5V S) ----
-#define PIN_SERVO           5   // chân S của D2 [VERIFY]
-#define SERVO_CLOSED_US  1000   // [VERIFY] Xung vị trí đóng
-#define SERVO_OPEN_US    1600   // [VERIFY] Xung vị trí nhả thuốc
+#define PIN_SERVO           5   // chân S của D2 ✅ lab 04/12
+#define SERVO_CLOSED_US  1000   // ✅ lab 04/12: mở rồi đóng đúng khi gửi dispensePill
+#define SERVO_OPEN_US    1600
 
 // ---- Onboard ----
 #define PIN_NEOPIXEL       45   // ✅
@@ -33,7 +33,8 @@
 #define PIN_LED            48   // ✅ LED D13
 
 // ---- Mã nút remote IR (NEC) — điền sau khi chạy "ir_dump" ở lab ----
-#define IR_REMOTE_CONFIGURED false
-#define IR_REMOTE_ADDRESS 0x0000 // [VERIFY] trường Address trong log
-#define IR_BTN_PILL_OK   0x0000  // [VERIFY] nút xác nhận đã uống thuốc
-#define IR_BTN_SOS       0x0000  // [VERIFY] nút SOS
+// ✅ lab 04/12 (ir_dump): remote của kit OhStem, Protocol=NEC, Address=0x0
+#define IR_REMOTE_CONFIGURED true
+#define IR_REMOTE_ADDRESS 0x0000
+#define IR_BTN_PILL_OK   0x45    // nút "A": đã uống thuốc
+#define IR_BTN_SOS       0x47    // nút "C": SOS (C = Cứu)
