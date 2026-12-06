@@ -86,3 +86,39 @@ Giữ log hoặc ảnh của từng bài. Ghi rõ thiết bị nào đã thử t
 3. Trong CoreIOT, tạo gói **Firmware** có title `SilverSense Room Node`, version `1.1`. Dùng file `firmware/room-node/.pio/build/yolo_uno_ota_1_1/firmware.bin` và gán cho `ss-room-node`.
 4. Quay màn hình từ lúc gán gói đến khi LED xanh dương, Serial có tiến độ, mạch tự khởi động lại và báo `1.1`. Xác nhận `fw_state` và `current_fw_version` trên CoreIOT, rồi đợi telemetry môi trường tiếp tục xuất hiện.
 5. Ghi tên clip, thời lượng cập nhật và mã commit. Nếu OTA lỗi, lưu log và kiểm tra title, version, file `.bin` và MQTT trước khi khởi động lại để mạch kiểm tra gói đã gán.
+
+## Chặng 2 — Kiểm tra actuator-node và bridge-node (Y1–Y6)
+
+> Phần này do **Như Ý** kiểm chứng ở lab sau khi nhận bàn giao từ Huy. Đối chiếu chân và hợp đồng gói tin trong [hardware.md §4](../hardware.md#4-actuator-node-yd-esp32-c3) và [contracts.md §5–7](../contracts.md).
+
+### Chuẩn bị và build
+
+```powershell
+# Tạo secrets.h từ mẫu (chỉ làm 1 lần trên máy)
+Copy-Item firmware/actuator-node/include/secrets.example.h firmware/actuator-node/include/secrets.h
+
+# Build cả hai firmware
+pio run -d firmware/actuator-node
+pio run -d firmware/bridge-node
+```
+
+> **Lưu ý chân strapping ESP32-C3:** nút bấm trên mạch dùng GPIO 0, 8, 9. **Không giữ nút khi cắm nguồn hoặc nhấn Reset**, nếu không mạch sẽ vào chế độ bootloader.
+
+### Thứ tự thử ở lab
+
+| Bài thử | Thao tác | Kết quả mong đợi | Kết quả thực tế |
+|---|---|---|---|
+| Y1 — Relay & MAC (YD-ESP32-C3) | Nạp `firmware/actuator-node` qua USB-B (`pio run -d firmware/actuator-node -t upload --upload-port COMx`). Mở Serial Monitor 115200. | Thấy log `{"dev":"actuator","type":"log","msg":"actuator ready mac=... ap=192.168.4.1"}` và telemetry khởi động. Ghi lại MAC. | Chờ thử ở lab |
+| Y2 — 4 nút & Web SoftAP | Nhấn lần lượt 4 nút trên mạch. Kết nối Wi-Fi `SilverSense-Local` (mật khẩu trong `secrets.h`) và mở `http://192.168.4.1`. | LED relay CH1–CH4 đảo trạng thái, nghe tiếng click, telemetry in ra Serial; trang web hiển thị và bấm BẬT/TẮT đồng bộ với nút cơ. | Chờ thử ở lab |
+| Y3 — USB Serial JSON (Fallback) | Tắt `sim/actuator_sim.py`, đặt `TRANSPORT=serial:COMx` trong `gateway/.env`, chạy `python gateway/main.py`. Bấm công tắc trên CoreIOT hoặc `localhost:5000`. | `ss-actuator-node` lên online; `setCeilingFan`, `setNightLight`, `getState` hoạt động 2 chiều; heartbeat lên mỗi 30 giây. | Chờ thử ở lab |
+| Y4 — Xác định chip QSZNTEC | Cắm QSZNTEC qua USB-C, chạy `pio device list` hoặc `esptool.py chip_id`. Nạp `firmware/bridge-node` (nếu chip là ESP32-C6 thì đổi sang platform `pioarduino`). Nếu Serial trống, thử `ARDUINO_USB_CDC_ON_BOOT=0`. | Serial in `{"dev":"bridge","type":"log","msg":"bridge ready mac=... ch=1"}`. Ghi lại MAC. | Chờ thử ở lab |
+| Y5 — ESP-NOW kênh 1 | Điền MAC của bridge vào `firmware/actuator-node/include/config.h` và MAC của actuator vào `firmware/bridge-node/include/config.h`, bật `ESPNOW_PEER_CONFIGURED 1` ở cả hai, nạp lại. Cắm bridge vào laptop chạy `gateway/main.py`, cấp nguồn riêng cho actuator. | RPC từ CoreIOT / `localhost:5000` điều khiển được relay qua ESP-NOW; log bridge in `espnow tx_ok=... tx_fail=...`. | Chờ thử ở lab |
+| Y6 — Tích hợp toàn hệ thống | Chạy đồng thời `room-node` thật + `gateway/main.py` + `bridge-node` + `actuator-node`. Thử kịch bản nóng (`> temp_hot`) và tối + chuyển động (`light < light_night` & `motion`). | RuleChain kích hoạt đúng `setCeilingFan` và `setNightLight` tới relay thật. Chạy thử lại tuyến USB fallback (Y3) để xác nhận dự phòng. | Chờ thử ở lab |
+
+### Ghi lại địa chỉ MAC đọc ở lab
+
+| Thiết bị | Chip xác nhận | Cổng COM | Địa chỉ MAC |
+|---|---|---|---|
+| `actuator-node` (YD-ESP32-C3) | ESP32-C3 | `COM7` | `48:CA:43:E5:C3:68` |
+| `bridge-node` (QSZNTEC) | ESP32-C6 ✅ | — | `F0:F5:BD:0B:C5:48` |
+
