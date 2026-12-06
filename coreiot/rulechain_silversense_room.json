@@ -11,7 +11,7 @@
     "firstRuleNodeId": null
   },
   "metadata": {
-    "version": 13,
+    "version": 14,
     "firstNodeIndex": 8,
     "nodes": [
       {
@@ -390,7 +390,7 @@
         "configuration": {
           "scriptLang": "TBEL",
           "jsScript": "return {msg: msg, metadata: metadata, msgType: msgType};",
-          "tbelScript": "var text;\r\nif (msg.cleared == true) {\r\n  text = \"✅ SilverSense: \" + msg.type + \" đã hết\\nThiết bị: \" + metadata.deviceName;\r\n} else {\r\n  var icon = msg.severity == \"CRITICAL\" ? \"🚨\" : \"⚠️\";\r\n  text = icon + \" SilverSense: \" + msg.type + \" (\" + msg.severity + \")\\nThiết bị: \" + metadata.deviceName;\r\n}\r\nreturn {msg: {chat_id: metadata.ss_telegram_chat_id, text: text}, metadata: metadata, msgType: msgType};"
+          "tbelScript": "var text;\nif (msg.cleared == true) {\n  text = \"✅ SilverSense: \" + msg.type + \" đã hết\\nThiết bị: \" + metadata.deviceName;\n} else if (metadata.isExistingAlarm == \"true\") {\n  var t = ((msg.endTs / 1000) + 25200) % 86400;\n  var hh = Math.floor(t / 3600).intValue();\n  var mm = Math.floor((t % 3600) / 60).intValue();\n  var hhmm = (hh < 10 ? \"0\" : \"\") + hh + \":\" + (mm < 10 ? \"0\" : \"\") + mm;\n  text = \"🚨 SilverSense: \" + msg.type + \" bấm lại lúc \" + hhmm + \", bà vẫn cần giúp!\\nThiết bị: \" + metadata.deviceName;\n} else {\n  var icon = msg.severity == \"CRITICAL\" ? \"🚨\" : \"⚠️\";\n  text = icon + \" SilverSense: \" + msg.type + \" (\" + msg.severity + \")\\nThiết bị: \" + metadata.deviceName;\n}\nreturn {msg: {chat_id: metadata.ss_telegram_chat_id, text: text}, metadata: metadata, msgType: msgType};"
         },
         "externalId": null,
         "additionalInfo": {
@@ -694,6 +694,11 @@
         "fromIndex": 17,
         "toIndex": 18,
         "type": "Created"
+      },
+      {
+        "fromIndex": 17,
+        "toIndex": 18,
+        "type": "Updated"
       },
       {
         "fromIndex": 18,
