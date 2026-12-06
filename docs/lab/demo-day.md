@@ -1,5 +1,6 @@
 # Ngày quay demo: cắm dây, chạy, quay
 
+> **Kịch bản quay chi tiết từng bước (thứ tự cảnh, thao tác, tên clip/ảnh): [demo-script.md](demo-script.md).**
 > Mục tiêu: **không sửa code logic**. Ở lab chỉ được sửa **tham số kết nối** (cổng COM, MAC, ngưỡng trên CoreIOT).
 > Mọi clip đặt tên theo mã điểm, lưu vào một thư mục chung (Drive) để Như Ý dựng video và chèn vào báo cáo.
 
@@ -70,7 +71,7 @@ Quay xong thì trả `temp_warm`/`temp_hot` về 30/33.
 | `T12_rpc_actuators.mp4` | T11/T12 | ✅ **đã quay hôm 05/12** | — |
 | `T13_sos.mp4` | T13 | Bấm nút **C** trên remote (nhắm vào mắt IR, 30 cm–1 m), bấm lại lần 2 | Alarm CRITICAL trên dashboard + Telegram "🆘 SOS: Grandma pressed the emergency button…"; lần 2: "🆘 SOS AGAIN…" |
 | `T13_offline.mp4` | T13 | Rút điện room-node, chờ 1–2 phút (đồng hồ trên CoreIOT kiểm tra mỗi phút), cắm lại | Alarm *Room sensor offline* + Telegram "📡 The room sensor has been offline…"; cắm lại → "✅ back online" |
-| `T14_ota.mp4` | T14 | Nạp bản 1.0 qua USB: `pio run -d firmware/room-node -e yolo_uno -t upload`. Gói 1.1 vẫn đang gán nên mạch tự cập nhật ngay | NeoPixel xanh dương khi tải → khởi động lại → CoreIOT `current_fw_version` 1.0 → **1.1**, `fw_state` UPDATED |
+| `T14_ota.mp4` | T14 | Nạp bản **1.0** qua USB: `pio run -d firmware/room-node -e yolo_uno -t upload`. Gói 1.1 **đã gỡ khỏi device** (07/12), nên trước camera gán lại: `ss-room-node` → Details → Edit → ô Firmware chọn *SilverSense Room Node 1.1* → Save (chi tiết: [demo-script.md](demo-script.md) cảnh 9) | NeoPixel xanh dương khi tải → khởi động lại → CoreIOT `current_fw_version` 1.0 → **1.1**, `fw_state` UPDATED |
 | `T15_child_device.mp4` | T15, T08 | CoreIOT: `ss-actuator-node` thuộc gateway `ss-gateway`; bật/tắt công tắc quạt trần, đèn ngủ trên dashboard | Relay click, Latest telemetry `ceiling_fan` đổi theo, log gateway in 2 chiều |
 | `T06_espnow.mp4` | T06 | Quay cả 3 mạch (actuator không cắm laptop). Rút nguồn actuator vài giây rồi cắm lại | Log `[bridge] espnow tx_ok=... tx_fail=...`; khi rút nguồn `tx_fail` tăng, cắm lại thì chạy tiếp |
 | `T07_local_web.mp4` | T07 | Điện thoại vào Wi-Fi SoftAP của actuator, mở `http://192.168.4.1`, bấm bật/tắt; bấm 4 nút trên mạch | Relay đổi; trang web và dashboard đồng bộ |
