@@ -78,7 +78,7 @@ jobs:
 
       - name: Cache PlatformIO toolchains
         if: steps.project.outputs.present == 'true'
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.platformio
           key: pio-${{ matrix.node }}-${{ hashFiles(format('firmware/{0}/platformio.ini', matrix.node)) }}
