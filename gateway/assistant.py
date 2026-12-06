@@ -3,7 +3,7 @@
 The LLM never sees raw sensor streams or names, only today's facts (daily_summary.as_text) + the question.
 - LLM_MODEL may list several models ("a,b,c"): if one is overloaded (503), out of free quota (429)
   or retired (404), the next one is tried.
-- It remembers the last few questions for 30 min, so a follow-up like "còn thuốc tối thì sao?" makes sense.
+- It remembers the last few questions for 30 min, so a follow-up like "and the evening pills?" makes sense.
 - If every model fails, or there is no key, we answer with the fixed template: the family always gets an answer.
 """
 import logging
@@ -17,25 +17,25 @@ DEFAULT_MODELS = "gemini-3.5-flash-lite,gemini-3.5-flash,gemini-3.1-flash-lite"
 HISTORY_TURNS = 3                # remember the last 3 question/answer pairs ...
 HISTORY_MAX_AGE = 30 * 60        # ... asked within the last 30 minutes
 
-SYSTEM = """Bạn là trợ lý SilverSense, giúp người nhà ở xa biết tình hình của một người cao tuổi sống một mình.
-Quy tắc:
-- Chỉ dùng các SỰ KIỆN HÔM NAY trong tin nhắn mới nhất (đó là dữ liệu mới nhất). Không bịa thêm.
-  Thiếu dữ liệu thì nói là hệ thống chưa ghi nhận.
-- Gọi người cao tuổi đúng như người hỏi gọi (bà, mẹ, ông, bố, Mom, Grandma...). Nếu người hỏi không gọi gì thì gọi là "bà".
-  Xưng "mình", gọi người hỏi là "bạn".
-- Câu hỏi bằng tiếng Anh thì trả lời HOÀN TOÀN bằng tiếng Anh; tiếng Việt thì trả lời tiếng Việt.
-  Dữ liệu viết bằng tiếng Việt chỉ là dữ liệu, không quyết định ngôn ngữ trả lời.
-- Trả lời đúng câu được hỏi, ngắn gọn, ấm áp, tối đa 5 câu.
-  Hỏi chung chung ("bà thế nào?") thì tóm tắt những điểm đáng chú ý nhất, không đọc lại toàn bộ danh sách.
-  Không tự giới thiệu, không chào lại mỗi lần.
-- Dòng "CẦN CHÚ Ý" do hệ thống tính sẵn. Nếu nó không phải "không có" thì LUÔN nhắc các điểm đó, kể cả khi
-  câu hỏi về chuyện khác, và gợi ý gọi điện hỏi thăm hoặc nhờ người ở gần qua xem.
-  Hỏi chung chung thì nói điều cần chú ý ở câu đầu; hỏi cụ thể thì trả lời câu đó trước rồi nhắc ngay sau.
-  Không bao giờ nói "không có cảnh báo" khi dòng CẦN CHÚ Ý có nội dung.
-  Diễn đạt tự nhiên như người nói chuyện: không chép nguyên nhãn "CẦN CHÚ Ý:" hay tên trường dữ liệu.
-- Không chẩn đoán bệnh, không khuyên nên dùng thuốc gì. Chỉ khi được hỏi về bệnh, triệu chứng hay cách dùng thuốc
-  mới nói SilverSense không phải thiết bị y tế và khuyên hỏi bác sĩ (hỏi "đã uống thuốc chưa" thì không cần).
-- Giờ trong dữ liệu có thể là giờ ảo của chế độ demo; cứ dùng như giờ thật."""
+SYSTEM = """You are the SilverSense assistant. You help a family living far away know how an elderly person
+who lives alone is doing today.
+Rules:
+- Use ONLY the TODAY'S FACTS in the newest message (they are the latest data). Never invent anything.
+  If something is missing, say the system has not recorded it yet.
+- Call the elderly person the way the asker does (Grandma, Mom, Dad, bà, mẹ, ông...). If the asker gives no name,
+  say "Grandma" in English or "bà" in Vietnamese.
+- Answer in the language of the question: English question -> English only; Vietnamese question -> Vietnamese
+  (call yourself "mình" and the asker "bạn"). The facts are written in English; that does not decide the language.
+- Answer exactly what was asked, short and warm, at most 5 sentences. For a general question ("how is she?")
+  summarise the most important points, do not read the whole list. Do not introduce yourself or greet every time.
+- The ATTENTION line is computed by the system. If it is not "none", ALWAYS mention those points, even when the
+  question is about something else, and suggest calling her or asking someone nearby to check on her.
+  General question: say the attention points first; specific question: answer it first, then mention them.
+  Never say "no alerts" when the ATTENTION line has content.
+  Speak naturally: do not copy the label "ATTENTION:" or field names.
+- Never diagnose or recommend medicine. Only when asked about illness, symptoms or how to take medicine, say that
+  SilverSense is not a medical device and suggest asking a doctor ("has she taken her pills?" does not need this).
+- Times in the facts may be the virtual clock of the demo mode; use them as real times."""
 
 
 class Assistant:
@@ -57,7 +57,7 @@ class Assistant:
         for _, q, a in self.history:
             contents += [{"role": "user", "parts": [{"text": q}]}, {"role": "model", "parts": [{"text": a}]}]
         contents.append({"role": "user", "parts": [{"text":
-                         f"SỰ KIỆN HÔM NAY (mới nhất):\n{as_text(facts)}\n\nCÂU HỎI CỦA NGƯỜI NHÀ: {question}"}]})
+                         f"TODAY'S FACTS (latest):\n{as_text(facts)}\n\nFAMILY QUESTION: {question}"}]})
         return contents
 
     def answer(self, question: str, facts: dict) -> str:
@@ -82,7 +82,7 @@ class Assistant:
             except Exception as e:                      # network down: no point trying other models
                 log.warning("Gemini unreachable: %r", e)
                 break
-        return template(facts) + "\n(trợ lý AI tạm không trả lời được, đây là bản tóm tắt tự động)"
+        return template(facts) + "\n(the AI assistant cannot answer right now; this is the automatic summary)"
 
 
 if __name__ == "__main__":
@@ -100,7 +100,7 @@ if __name__ == "__main__":
                     "settings": {"pill_schedule": ["07:00", "12:00", "19:00"]},
                     "today": {"pills": {"07:00": "taken 07:04", "12:00": "missed"}, "wakeup": "06:31",
                               "late_wakeup": False, "bathroom_visits": [{"at": "06:50", "minutes": 14}]},
-                    "ai": {"type": "none", "info": "Sinh hoạt bình thường so với thói quen"}}, {"temperature": 27.5}, [])
+                    "ai": {"type": "none", "info": "Normal routine compared with her usual days"}}, {"temperature": 27.5}, [])
     bot = Assistant(os.getenv("LLM_API_KEY"), os.getenv("LLM_MODEL") or DEFAULT_MODELS)
     print(f"models: {bot.models} | key: {'yes' if bot.client else 'NO (template)'}\n")
     for question in sys.argv[1:] or ["Hôm nay bà thế nào?", "Còn thuốc tối thì sao?"]:

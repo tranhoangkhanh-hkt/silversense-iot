@@ -44,6 +44,10 @@
 
 ## 3. Tham số chỉnh ở lab (trên CoreIOT, không đụng code)
 
+**Public link cho người nhà** (dashboard chỉ xem, không cần đăng nhập): in lại bằng
+`python coreiot/build_dashboard.py --public` (dòng `PUBLIC LINK:`). Không dán link này lên chỗ công khai.
+Dashboard, rule chain và tin Telegram đều dựng lại được bằng code: `coreiot/build_dashboard.py`, `coreiot/update_alerts.py`.
+
 `ss-room-node` → Attributes → **Shared attributes**:
 
 | Key | Mặc định | Khi demo |
@@ -60,18 +64,19 @@ Quay xong thì trả `temp_warm`/`temp_hot` về 30/33.
 
 | Clip | Mã | Làm gì trước camera | Phải thấy |
 |---|---|---|---|
-| `T11_dashboard.mp4` | T11 | Lướt dashboard: số đo, biểu đồ, bảng alarm; mở link của customer (người nhà) | Dữ liệu thật, cập nhật 10 s |
+| `T11_dashboard.mp4` | T11 | Lướt dashboard **SilverSense - Family**: header giờ, 6 thẻ số đo, 2 biểu đồ, Home status, Daily insight (AI), khu điều khiển, bảng alarm của cả 3 thiết bị. Mở **public link** (người nhà xem không cần đăng nhập) trên điện thoại. Bấm nút *Dispense pill now* và *Send a hello to the LCD* | Số đo thật cập nhật 10 s; servo quay; LCD hiện "Hi Grandma!" |
 | `T12_heat_fan.mp4` | T12, T15 | Nắm DHT20 | Vượt `temp_warm` → quạt mini quay; vượt `temp_hot` → relay CH1 "quạt trần" click + đèn kênh sáng + alarm |
 | `T12_night_light.mp4` | T12, T15 | Che cảm biến ánh sáng + vẫy tay trước PIR | Relay CH2 "đèn ngủ" bật |
 | `T12_rpc_actuators.mp4` | T11/T12 | ✅ **đã quay hôm 05/12** | — |
-| `T13_sos.mp4` | T13 | Bấm nút **C** trên remote (nhắm vào mắt IR, 30 cm–1 m), bấm lại lần 2 | Alarm CRITICAL trên dashboard + Telegram; lần 2 có tin "bấm lại lúc HH:MM" |
+| `T13_sos.mp4` | T13 | Bấm nút **C** trên remote (nhắm vào mắt IR, 30 cm–1 m), bấm lại lần 2 | Alarm CRITICAL trên dashboard + Telegram "🆘 SOS: Grandma pressed the emergency button…"; lần 2: "🆘 SOS AGAIN…" |
+| `T13_offline.mp4` | T13 | Rút điện room-node, chờ 1–2 phút (đồng hồ trên CoreIOT kiểm tra mỗi phút), cắm lại | Alarm *Room sensor offline* + Telegram "📡 The room sensor has been offline…"; cắm lại → "✅ back online" |
 | `T14_ota.mp4` | T14 | Nạp bản 1.0 qua USB: `pio run -d firmware/room-node -e yolo_uno -t upload`. Gói 1.1 vẫn đang gán nên mạch tự cập nhật ngay | NeoPixel xanh dương khi tải → khởi động lại → CoreIOT `current_fw_version` 1.0 → **1.1**, `fw_state` UPDATED |
 | `T15_child_device.mp4` | T15, T08 | CoreIOT: `ss-actuator-node` thuộc gateway `ss-gateway`; bật/tắt công tắc quạt trần, đèn ngủ trên dashboard | Relay click, Latest telemetry `ceiling_fan` đổi theo, log gateway in 2 chiều |
 | `T06_espnow.mp4` | T06 | Quay cả 3 mạch (actuator không cắm laptop). Rút nguồn actuator vài giây rồi cắm lại | Log `[bridge] espnow tx_ok=... tx_fail=...`; khi rút nguồn `tx_fail` tăng, cắm lại thì chạy tiếp |
 | `T07_local_web.mp4` | T07 | Điện thoại vào Wi-Fi SoftAP của actuator, mở `http://192.168.4.1`, bấm bật/tắt; bấm 4 nút trên mạch | Relay đổi; trang web và dashboard đồng bộ |
 | `T10_caregiver_ui.mp4` | T10 | Mở `localhost:5000`; **tắt Wi-Fi laptop** rồi bấm quạt/đèn trên web | Relay vẫn đổi khi mất Internet (đi thẳng xuống USB/ESP-NOW) |
 | `T08_T09_day.mp4` | T08, T09, T13, T10 | Kịch bản "một ngày của bà", xem mục 5 | Nhắc thuốc, AI báo dậy muộn, nhà tắm, quên thuốc, Telegram |
-| `N01_assistant.mp4` | N01 | Nhắn bot Telegram: "Hôm nay bà thế nào?" (sau kịch bản mục 5) | Trả lời nhắc đúng chuyện dậy muộn, quên thuốc trưa, nhà tắm |
+| `N01_assistant.mp4` | N01 | Nhắn bot Telegram: "How is Grandma today?" rồi "And the evening pills?" (sau kịch bản mục 5). Hỏi thêm 1 câu tiếng Việt để cho thấy bot trả lời theo ngôn ngữ người hỏi | Trả lời nhắc đúng chuyện dậy muộn, quên thuốc trưa, nhà tắm |
 
 📸 Kèm ảnh chụp: toàn bộ mô hình + dây, rule chain, danh sách alarm, tin Telegram, trang web SoftAP, log gateway.
 

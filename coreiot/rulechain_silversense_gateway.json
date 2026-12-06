@@ -9,7 +9,7 @@
     "firstRuleNodeId": null
   },
   "metadata": {
-    "version": 3,
+    "version": 4,
     "firstNodeIndex": 0,
     "nodes": [
       {
@@ -101,12 +101,18 @@
           "tellFailureIfAbsent": false,
           "fetchTo": "METADATA",
           "clientAttributeNames": [],
-          "sharedAttributeNames": [],
+          "sharedAttributeNames": [
+            "pill_window_min",
+            "bathroom_limit_min",
+            "wakeup_limit"
+          ],
           "serverAttributeNames": [
             "telegram_token",
             "telegram_chat_id"
           ],
-          "latestTsKeyNames": [],
+          "latestTsKeyNames": [
+            "virtual_time"
+          ],
           "getLatestValueWithTs": false
         },
         "externalId": null,
@@ -145,7 +151,7 @@
         "configuration": {
           "scriptLang": "TBEL",
           "alarmDetailsBuildJs": "var details = {};\nif (metadata.prevAlarmDetails) {\n    details = JSON.parse(metadata.prevAlarmDetails);\n    //remove prevAlarmDetails from metadata\n    delete metadata.prevAlarmDetails;\n    //now metadata is the same as it comes IN this rule node\n}\n\n\nreturn details;",
-          "alarmDetailsBuildTbel": "return {info: \"Liều \" + msg.pill_dose + \" chưa uống\"};",
+          "alarmDetailsBuildTbel": "return {dose: msg.pill_dose};",
           "useMessageAlarmData": false,
           "overwriteAlarmDetails": false,
           "alarmType": "Pill missed",
@@ -173,7 +179,7 @@
         "configuration": {
           "scriptLang": "TBEL",
           "alarmDetailsBuildJs": "var details = {};\nif (metadata.prevAlarmDetails) {\n    details = JSON.parse(metadata.prevAlarmDetails);\n    //remove prevAlarmDetails from metadata\n    delete metadata.prevAlarmDetails;\n    //now metadata is the same as it comes IN this rule node\n}\n\n\nreturn details;",
-          "alarmDetailsBuildTbel": "return {info: \"Ở nhà tắm quá lâu: \" + msg.bathroom_duration_s + \" s (giờ ảo)\"};",
+          "alarmDetailsBuildTbel": "return {minutes: Math.round(msg.bathroom_duration_s / 60.0).intValue()};",
           "useMessageAlarmData": false,
           "overwriteAlarmDetails": false,
           "alarmType": "Long bathroom stay",
@@ -201,7 +207,7 @@
         "configuration": {
           "scriptLang": "TBEL",
           "alarmDetailsBuildJs": "var details = {};\nif (metadata.prevAlarmDetails) {\n    details = JSON.parse(metadata.prevAlarmDetails);\n    //remove prevAlarmDetails from metadata\n    delete metadata.prevAlarmDetails;\n    //now metadata is the same as it comes IN this rule node\n}\n\n\nreturn details;",
-          "alarmDetailsBuildTbel": "return {info: \"Chưa thấy cử động trước giờ dậy\"};",
+          "alarmDetailsBuildTbel": "return {};",
           "useMessageAlarmData": false,
           "overwriteAlarmDetails": false,
           "alarmType": "Late wakeup",
@@ -229,7 +235,7 @@
         "configuration": {
           "scriptLang": "TBEL",
           "alarmDetailsBuildJs": "var details = {};\nif (metadata.prevAlarmDetails) {\n    details = JSON.parse(metadata.prevAlarmDetails);\n    //remove prevAlarmDetails from metadata\n    delete metadata.prevAlarmDetails;\n    //now metadata is the same as it comes IN this rule node\n}\n\n\nreturn details;",
-          "alarmDetailsBuildTbel": "return {info: \"AI: \" + msg.anomaly_info + \" (\" + msg.anomaly_type + \", điểm \" + msg.anomaly_score + \")\"};",
+          "alarmDetailsBuildTbel": "return {info: msg.anomaly_info, type: msg.anomaly_type, score: msg.anomaly_score};",
           "useMessageAlarmData": false,
           "overwriteAlarmDetails": false,
           "alarmType": "Routine anomaly (AI)",
@@ -276,7 +282,7 @@
         "configurationVersion": 0,
         "configuration": {
           "scriptLang": "TBEL",
-          "tbelScript": "var text;\nif (msg.cleared == true) {\n  text = \"✅ SilverSense: \" + msg.type + \" đã hết\\nThiết bị: \" + metadata.deviceName;\n} else {\n  var icon = msg.severity == \"CRITICAL\" ? \"🚨\" : \"⚠️\";\n  text = icon + \" SilverSense: \" + msg.type + \" (\" + msg.severity + \")\\nThiết bị: \" + metadata.deviceName;\n}\nif (msg.details != null && msg.details.info != null) { text = text + \"\\n\" + msg.details.info; }\nreturn {msg: {chat_id: metadata.ss_telegram_chat_id, text: text}, metadata: metadata, msgType: msgType};",
+          "tbelScript": "function clock(ms) {\n  var t = ((ms / 1000) + 25200) % 86400;\n  var h = Math.floor(t / 3600).intValue();\n  var m = Math.floor((t % 3600) / 60).intValue();\n  return (h < 10 ? \"0\" : \"\") + h + \":\" + (m < 10 ? \"0\" : \"\") + m;\n}\nvar d = msg.details != null ? msg.details : {};\nvar ts = msg.cleared == true && msg.clearTs != null && msg.clearTs > 0 ? msg.clearTs : msg.endTs;\nvar at = metadata.virtual_time != null ? metadata.virtual_time + \" (home clock)\" : clock(ts);\nvar repeat = metadata.isExistingAlarm == \"true\";\nvar type = msg.type;\nvar text;\nif (msg.cleared == true) {\n  if (type == \"SOS\") { text = \"✅ SOS handled: the alarm was closed at \" + at + \".\"; }\n  else if (type == \"High temperature\") { text = \"✅ Grandma's room has cooled down\" + (d.temperature != null ? \" (\" + d.temperature + \" °C)\" : \"\") + \". The ceiling fan is off again.\"; }\n  else if (type == \"Routine anomaly (AI)\") { text = \"✅ AI: Grandma's routine looks normal again.\"; }\n  else if (type == \"Room sensor offline\") { text = \"✅ The room sensor is back online (\" + at + \").\"; }\n  else { text = \"✅ Resolved: \" + type + \" (\" + at + \").\"; }\n} else if (type == \"SOS\") {\n  text = repeat\n    ? \"🆘 SOS AGAIN at \" + at + \": Grandma is still asking for help!\\nPlease call her now.\"\n    : \"🆘 SOS: Grandma pressed the emergency button at \" + at + \".\\nPlease call her now, or ask a neighbour to check on her.\";\n} else if (type == \"High temperature\") {\n  text = \"🌡️ Grandma's room is too hot: \" + d.temperature + \" °C (limit \" + d.threshold + \" °C).\\nThe ceiling fan was switched on automatically.\";\n} else if (type == \"Pill missed\") {\n  text = \"💊 Grandma has not taken her \" + d.dose + \" pills (more than \" + metadata.shared_pill_window_min + \" min late).\\nA quick call to remind her may help.\";\n} else if (type == \"Long bathroom stay\") {\n  text = \"🚿 Grandma has been in the bathroom for \" + d.minutes + \" min (limit \" + metadata.shared_bathroom_limit_min + \" min).\\nShe may have fallen. Please call her now.\";\n} else if (type == \"Late wakeup\") {\n  text = \"⏰ It is past \" + metadata.shared_wakeup_limit + \" and there is no movement at home yet.\\nGrandma may still be asleep or unwell. Please check on her.\";\n} else if (type == \"Routine anomaly (AI)\") {\n  text = \"🧠 The AI noticed an unusual routine: \" + d.info + \"\\n(anomaly score \" + d.score + \", alert above 3)\";\n} else if (type == \"Room sensor offline\") {\n  text = \"📡 The room sensor has been offline since \" + at + \".\\nCheck the power plug or Wi-Fi at Grandma's home.\";\n} else {\n  text = \"⚠️ \" + type + \" (\" + msg.severity + \") at \" + at + \".\";\n}\ntext = text + \"\\n— SilverSense\";\nreturn {msg: {chat_id: metadata.ss_telegram_chat_id, text: text}, metadata: metadata, msgType: msgType};",
           "jsScript": "return {msg: msg, metadata: metadata, msgType: msgType};"
         },
         "externalId": null,

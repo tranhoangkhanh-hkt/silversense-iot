@@ -39,6 +39,20 @@ T11 = "templates + design dashboards + monitor + control remotely":
 
 Lưu ý: ô chọn key của widget chỉ hiện key **đã từng được gửi lên**. Vì vậy thiết bị gửi trạng thái ban đầu lúc khởi động.
 
+**Bản v2 (07/12): dashboard dựng bằng code** `python coreiot/build_dashboard.py [--public]` (19 widget, tiếng Anh):
+header có giờ nhà (giờ ảo của gateway) → 6 value card (nhiệt độ, độ ẩm, ánh sáng, cảm biến nhà tắm, số lần cử động/giờ,
+điểm AI) → 2 biểu đồ → *Home status* và *Daily insight (AI)* (Markdown/HTML card, đọc nhiều device cùng lúc) →
+điều khiển (slider quạt đầu giường, 2 công tắc relay, nút `dispensePill`, `showMessage`, `setStatus`) → bảng alarm của
+**cả 3 device** (alias kiểu *entity list*) + biểu đồ cột hoạt động theo giờ.
+- **Public link**: dashboard gán cho customer *Public* và 3 device cũng phải gán cho *Public* thì người xem không
+  đăng nhập mới đọc được dữ liệu. Ai có link đều xem được → chỉ dùng cho demo, ghi rõ trong báo cáo (privacy trade-off).
+- Vì sao dựng bằng code: dựng lại giống hệt bất kỳ lúc nào, review được trong git (Infrastructure as Code).
+
+**Tin Telegram v2** (`python coreiot/update_alerts.py`, test script trên server trước rồi mới lưu): mỗi loại alarm
+một câu tiếng Anh có số đo, ngưỡng, giờ (giờ nhà khi là sự kiện theo giờ ảo) và việc người nhà nên làm; SOS bấm lại
+báo "SOS AGAIN". Thêm alarm **Room sensor offline**: rule chain bắt sự kiện *Inactivity Event* / *Activity Event*
+của `ss-room-node` (server attribute `inactivityTimeout` = 60 s) → alarm MAJOR + Telegram, tự clear khi mạch có mạng lại.
+
 ## K4: RuleChain (T12) + alarm
 
 Chain `SilverSense Room` = bản sao của Root Rule Chain (giữ các node lưu telemetry/attribute) + logic gắn **sau `Save Timeseries`**. Gắn vào chain bằng device profile `ss-room` → *Default rule chain*. File export: `coreiot/rulechain_silversense_room.json` (`python coreiot/export_config.py`).

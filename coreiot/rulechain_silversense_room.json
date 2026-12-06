@@ -11,7 +11,7 @@
     "firstRuleNodeId": null
   },
   "metadata": {
-    "version": 14,
+    "version": 15,
     "firstNodeIndex": 8,
     "nodes": [
       {
@@ -295,7 +295,7 @@
         "configuration": {
           "scriptLang": "TBEL",
           "alarmDetailsBuildJs": "var details = {};\nif (metadata.prevAlarmDetails) {\n    details = JSON.parse(metadata.prevAlarmDetails);\n    //remove prevAlarmDetails from metadata\n    delete metadata.prevAlarmDetails;\n    //now metadata is the same as it comes IN this rule node\n}\n\n\nreturn details;",
-          "alarmDetailsBuildTbel": "var details = {};\nif (metadata.prevAlarmDetails != null) {\n    details = JSON.parse(metadata.prevAlarmDetails);\n    //remove prevAlarmDetails from metadata\n    metadata.remove('prevAlarmDetails');\n    //now metadata is the same as it comes IN this rule node\n}\n\n\nreturn details;",
+          "alarmDetailsBuildTbel": "return {temperature: msg.temperature, threshold: metadata.shared_temp_hot};",
           "useMessageAlarmData": false,
           "overwriteAlarmDetails": false,
           "alarmType": "High temperature",
@@ -323,7 +323,7 @@
         "configuration": {
           "scriptLang": "TBEL",
           "alarmDetailsBuildJs": "var details = {};\nif (metadata.prevAlarmDetails) {\n    details = JSON.parse(metadata.prevAlarmDetails);\n    //remove prevAlarmDetails from metadata\n    delete metadata.prevAlarmDetails;\n    //now metadata is the same as it comes IN this rule node\n}\n\n\nreturn details;",
-          "alarmDetailsBuildTbel": "var details = {};\nif (metadata.prevAlarmDetails != null) {\n    details = JSON.parse(metadata.prevAlarmDetails);\n    //remove prevAlarmDetails from metadata\n    metadata.remove('prevAlarmDetails');\n    //now metadata is the same as it comes IN this rule node\n}\n\n\nreturn details;",
+          "alarmDetailsBuildTbel": "return {temperature: msg.temperature};",
           "alarmType": "High temperature"
         },
         "externalId": null,
@@ -390,7 +390,7 @@
         "configuration": {
           "scriptLang": "TBEL",
           "jsScript": "return {msg: msg, metadata: metadata, msgType: msgType};",
-          "tbelScript": "var text;\nif (msg.cleared == true) {\n  text = \"✅ SilverSense: \" + msg.type + \" đã hết\\nThiết bị: \" + metadata.deviceName;\n} else if (metadata.isExistingAlarm == \"true\") {\n  var t = ((msg.endTs / 1000) + 25200) % 86400;\n  var hh = Math.floor(t / 3600).intValue();\n  var mm = Math.floor((t % 3600) / 60).intValue();\n  var hhmm = (hh < 10 ? \"0\" : \"\") + hh + \":\" + (mm < 10 ? \"0\" : \"\") + mm;\n  text = \"🚨 SilverSense: \" + msg.type + \" bấm lại lúc \" + hhmm + \", bà vẫn cần giúp!\\nThiết bị: \" + metadata.deviceName;\n} else {\n  var icon = msg.severity == \"CRITICAL\" ? \"🚨\" : \"⚠️\";\n  text = icon + \" SilverSense: \" + msg.type + \" (\" + msg.severity + \")\\nThiết bị: \" + metadata.deviceName;\n}\nreturn {msg: {chat_id: metadata.ss_telegram_chat_id, text: text}, metadata: metadata, msgType: msgType};"
+          "tbelScript": "function clock(ms) {\n  var t = ((ms / 1000) + 25200) % 86400;\n  var h = Math.floor(t / 3600).intValue();\n  var m = Math.floor((t % 3600) / 60).intValue();\n  return (h < 10 ? \"0\" : \"\") + h + \":\" + (m < 10 ? \"0\" : \"\") + m;\n}\nvar d = msg.details != null ? msg.details : {};\nvar ts = msg.cleared == true && msg.clearTs != null && msg.clearTs > 0 ? msg.clearTs : msg.endTs;\nvar at = metadata.virtual_time != null ? metadata.virtual_time + \" (home clock)\" : clock(ts);\nvar repeat = metadata.isExistingAlarm == \"true\";\nvar type = msg.type;\nvar text;\nif (msg.cleared == true) {\n  if (type == \"SOS\") { text = \"✅ SOS handled: the alarm was closed at \" + at + \".\"; }\n  else if (type == \"High temperature\") { text = \"✅ Grandma's room has cooled down\" + (d.temperature != null ? \" (\" + d.temperature + \" °C)\" : \"\") + \". The ceiling fan is off again.\"; }\n  else if (type == \"Routine anomaly (AI)\") { text = \"✅ AI: Grandma's routine looks normal again.\"; }\n  else if (type == \"Room sensor offline\") { text = \"✅ The room sensor is back online (\" + at + \").\"; }\n  else { text = \"✅ Resolved: \" + type + \" (\" + at + \").\"; }\n} else if (type == \"SOS\") {\n  text = repeat\n    ? \"🆘 SOS AGAIN at \" + at + \": Grandma is still asking for help!\\nPlease call her now.\"\n    : \"🆘 SOS: Grandma pressed the emergency button at \" + at + \".\\nPlease call her now, or ask a neighbour to check on her.\";\n} else if (type == \"High temperature\") {\n  text = \"🌡️ Grandma's room is too hot: \" + d.temperature + \" °C (limit \" + d.threshold + \" °C).\\nThe ceiling fan was switched on automatically.\";\n} else if (type == \"Pill missed\") {\n  text = \"💊 Grandma has not taken her \" + d.dose + \" pills (more than \" + metadata.shared_pill_window_min + \" min late).\\nA quick call to remind her may help.\";\n} else if (type == \"Long bathroom stay\") {\n  text = \"🚿 Grandma has been in the bathroom for \" + d.minutes + \" min (limit \" + metadata.shared_bathroom_limit_min + \" min).\\nShe may have fallen. Please call her now.\";\n} else if (type == \"Late wakeup\") {\n  text = \"⏰ It is past \" + metadata.shared_wakeup_limit + \" and there is no movement at home yet.\\nGrandma may still be asleep or unwell. Please check on her.\";\n} else if (type == \"Routine anomaly (AI)\") {\n  text = \"🧠 The AI noticed an unusual routine: \" + d.info + \"\\n(anomaly score \" + d.score + \", alert above 3)\";\n} else if (type == \"Room sensor offline\") {\n  text = \"📡 The room sensor has been offline since \" + at + \".\\nCheck the power plug or Wi-Fi at Grandma's home.\";\n} else {\n  text = \"⚠️ \" + type + \" (\" + msg.severity + \") at \" + at + \".\";\n}\ntext = text + \"\\n— SilverSense\";\nreturn {msg: {chat_id: metadata.ss_telegram_chat_id, text: text}, metadata: metadata, msgType: msgType};"
         },
         "externalId": null,
         "additionalInfo": {
@@ -567,6 +567,99 @@
           "layoutX": 3468,
           "layoutY": 125
         }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.metadata.TbGetAttributesNode",
+        "name": "Get Telegram settings (online)",
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 1,
+        "configuration": {
+          "tellFailureIfAbsent": false,
+          "fetchTo": "METADATA",
+          "clientAttributeNames": [],
+          "sharedAttributeNames": [],
+          "serverAttributeNames": [
+            "telegram_token",
+            "telegram_chat_id"
+          ],
+          "latestTsKeyNames": [],
+          "getLatestValueWithTs": false
+        },
+        "externalId": null,
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 1000,
+          "layoutY": 600
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.filter.TbJsSwitchNode",
+        "name": "Online or offline?",
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "TBEL",
+          "jsScript": "function nextRelation(metadata, msg) {\n    return ['one','nine'];\n}\nif(msgType === 'POST_TELEMETRY_REQUEST') {\n    return ['two'];\n}\nreturn nextRelation(metadata, msg);",
+          "tbelScript": "return msgType == \"INACTIVITY_EVENT\" ? [\"Offline\"] : [\"Online\"];"
+        },
+        "externalId": null,
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 1250,
+          "layoutY": 600
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.action.TbCreateAlarmNode",
+        "name": "Room offline alarm",
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "TBEL",
+          "alarmDetailsBuildJs": "var details = {};\nif (metadata.prevAlarmDetails) {\n    details = JSON.parse(metadata.prevAlarmDetails);\n    //remove prevAlarmDetails from metadata\n    delete metadata.prevAlarmDetails;\n    //now metadata is the same as it comes IN this rule node\n}\n\n\nreturn details;",
+          "alarmDetailsBuildTbel": "return {};",
+          "useMessageAlarmData": false,
+          "overwriteAlarmDetails": false,
+          "alarmType": "Room sensor offline",
+          "severity": "MAJOR",
+          "propagate": false,
+          "relationTypes": [],
+          "propagateToOwner": false,
+          "propagateToTenant": false,
+          "dynamicSeverity": false
+        },
+        "externalId": null,
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 1500,
+          "layoutY": 550
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.action.TbClearAlarmNode",
+        "name": "Clear room offline",
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "TBEL",
+          "alarmDetailsBuildJs": "var details = {};\nif (metadata.prevAlarmDetails) {\n    details = JSON.parse(metadata.prevAlarmDetails);\n    //remove prevAlarmDetails from metadata\n    delete metadata.prevAlarmDetails;\n    //now metadata is the same as it comes IN this rule node\n}\n\n\nreturn details;",
+          "alarmDetailsBuildTbel": "return {};",
+          "alarmType": "Room sensor offline"
+        },
+        "externalId": null,
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 1500,
+          "layoutY": 650
+        }
       }
     ],
     "connections": [
@@ -599,6 +692,16 @@
         "fromIndex": 2,
         "toIndex": 5,
         "type": "RPC Request to Device"
+      },
+      {
+        "fromIndex": 2,
+        "toIndex": 26,
+        "type": "Activity Event"
+      },
+      {
+        "fromIndex": 2,
+        "toIndex": 26,
+        "type": "Inactivity Event"
       },
       {
         "fromIndex": 6,
@@ -729,6 +832,31 @@
         "fromIndex": 24,
         "toIndex": 25,
         "type": "True"
+      },
+      {
+        "fromIndex": 26,
+        "toIndex": 27,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 27,
+        "toIndex": 28,
+        "type": "Offline"
+      },
+      {
+        "fromIndex": 27,
+        "toIndex": 29,
+        "type": "Online"
+      },
+      {
+        "fromIndex": 28,
+        "toIndex": 18,
+        "type": "Created"
+      },
+      {
+        "fromIndex": 29,
+        "toIndex": 18,
+        "type": "Cleared"
       }
     ],
     "ruleChainConnections": null

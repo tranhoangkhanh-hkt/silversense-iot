@@ -117,11 +117,11 @@ def explain(kind: str, z: dict, model: Baseline) -> str:
     """One line for the alarm / Telegram / web UI, in the family's language."""
     m = model
     usual = {
-        "late_wakeup": f"Dậy muộn bất thường (bà thường dậy {int(m.wakeup_mean) // 60:02d}:{int(m.wakeup_mean) % 60:02d}"
-                       f" ± {m.wakeup_std:.0f} phút)",
-        "long_bathroom": f"Ở nhà tắm lâu bất thường (thường {m.bath_mean:.0f} ± {m.bath_std:.0f} phút/lần)",
-        "low_activity": "Ít đi lại bất thường trong 3 giờ liền so với mọi ngày",
+        "late_wakeup": f"Unusually late wake-up (she usually gets up at {int(m.wakeup_mean) // 60:02d}:"
+                       f"{int(m.wakeup_mean) % 60:02d} ± {m.wakeup_std:.0f} min)",
+        "long_bathroom": f"Unusually long bathroom visit (usually {m.bath_mean:.0f} ± {m.bath_std:.0f} min per visit)",
+        "low_activity": "Unusually little movement for 3 hours compared with other days",
     }
     if kind == "none":
-        return "Sinh hoạt bình thường so với thói quen"
+        return "Normal routine compared with her usual days"
     return f"{usual[kind]}, z = {z[kind]:.1f}"

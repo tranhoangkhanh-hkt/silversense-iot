@@ -11,14 +11,14 @@ def status(**today):
     return {"virtual_time": "13:10", "scale": 1.0, "demo_mode": False, "in_bathroom_min": None, "pill_due": None,
             "settings": {"pill_schedule": ["07:00", "12:00", "19:00"], "pill_window_min": 30,
                          "bathroom_limit_min": 20, "wakeup_limit": "08:00"},
-            "today": base, "ai": {"score": 1.2, "type": "none", "info": "Sinh hoạt bình thường so với thói quen"}}
+            "today": base, "ai": {"score": 1.2, "type": "none", "info": "Normal routine compared with her usual days"}}
 
 
 def test_facts_explain_each_dose():
     f = daily_summary.facts(status(), {"temperature": 27.5, "motion": True}, [])
-    assert f["pills"] == {"07:00": "đã uống lúc 07:04", "12:00": "QUÊN UỐNG", "19:00": "chưa tới giờ"}
+    assert f["pills"] == {"07:00": "taken at 07:04", "12:00": "MISSED", "19:00": "not yet due"}
     assert f["room"] == {"temperature": 27.5}                  # only what the family needs, nothing else
-    assert f["bathroom_visits"] == ["06:50 (14 phút)"]
+    assert f["bathroom_visits"] == ["06:50 (14 min)"]
 
 
 def test_template_warns_first_when_something_is_wrong():
@@ -32,7 +32,7 @@ def test_late_wakeup_and_demo_time_are_stated():
     s = status(wakeup=None, late_wakeup=True)
     s["demo_mode"], s["scale"] = True, 120.0
     f = daily_summary.facts(s)
-    assert "CHƯA DẬY" in f["wakeup"] and "demo ×120" in f["now"]
+    assert "NOT UP YET" in f["wakeup"] and "demo ×120" in f["now"]
 
 
 def test_assistant_without_key_uses_template():
@@ -106,18 +106,18 @@ def test_follow_up_question_sees_the_previous_one():
     _, contents = assistant.client.models.calls[-1]
     assert [c["role"] for c in contents] == ["user", "model", "user"]
     assert contents[0]["parts"][0]["text"] == "Hôm nay bà thế nào?"         # old question, without old facts
-    assert "SỰ KIỆN HÔM NAY" in contents[-1]["parts"][0]["text"]           # fresh facts only on the newest
+    assert "TODAY'S FACTS" in contents[-1]["parts"][0]["text"]           # fresh facts only on the newest
 
 
 def test_all_models_failing_falls_back_to_template():
     assistant = Assistant(None, "busy-model")
     assistant.client = type("Client", (), {"models": FakeModels()})()
-    assert "tạm không trả lời được" in assistant.answer("?", daily_summary.facts(status()))
+    assert "cannot answer right now" in assistant.answer("?", daily_summary.facts(status()))
 
 
 def test_concerns_line_is_computed_for_the_llm():
     f = daily_summary.facts(status(), {}, ["SOS (CRITICAL)"])
-    assert daily_summary.concerns(f) == ["liều 12:00 chưa uống (quá giờ)", "cảnh báo đang mở: SOS (CRITICAL)"]
-    assert daily_summary.as_text(f).splitlines()[0].startswith("CẦN CHÚ Ý: liều 12:00")
+    assert daily_summary.concerns(f) == ["12:00 pills not taken (overdue)", "open alarm: SOS (CRITICAL)"]
+    assert daily_summary.as_text(f).splitlines()[0].startswith("ATTENTION: 12:00 pills")
     ok = daily_summary.facts(status(pills={"07:00": "taken 07:02"}))
-    assert daily_summary.as_text(ok).splitlines()[0] == "CẦN CHÚ Ý: không có"
+    assert daily_summary.as_text(ok).splitlines()[0] == "ATTENTION: none"

@@ -18,11 +18,11 @@ import requests
 
 log = logging.getLogger("bot")
 
-HELP = ("Chào bạn, mình là trợ lý SilverSense 👵\n"
-        "• Hỏi tự nhiên: \"Hôm nay bà thế nào?\", \"Bà uống thuốc trưa chưa?\", \"How is Grandma today?\"\n"
-        "• Hỏi tiếp được: \"Còn thuốc tối thì sao?\" (mình nhớ vài câu gần nhất trong 30 phút)\n"
-        "• /today : tóm tắt nhanh hôm nay\n"
-        "Cảnh báo khẩn (SOS, quên thuốc...) vẫn được gửi tự động vào đây.")
+HELP = ("Hi, I am the SilverSense assistant 👵\n"
+        "• Ask naturally: \"How is Grandma today?\", \"Did she take her noon pills?\" (Vietnamese works too)\n"
+        "• Follow-ups work: \"And the evening pills?\" (I remember the last few questions for 30 min)\n"
+        "• /today : quick summary of today\n"
+        "Urgent alerts (SOS, missed pills...) are still sent here automatically.")
 
 
 class TelegramBot:

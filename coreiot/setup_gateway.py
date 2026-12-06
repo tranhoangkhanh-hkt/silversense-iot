@@ -9,6 +9,7 @@
 4. Use that rule chain for device profile ss-gateway.
 
 Run:  python coreiot/setup_gateway.py
+then: python coreiot/update_alerts.py   (final English alarm details + Telegram texts for both rule chains)
 """
 import json
 import os
@@ -173,6 +174,7 @@ def main():
     profile = api.get(f"/api/deviceProfile/{profile_id}")
     profile["defaultRuleChainId"] = chain["id"]
     api.post("/api/deviceProfile", profile)
+    print("next: python coreiot/update_alerts.py  (final alert texts)")
     print(f"4. device profile '{profile['name']}' now uses rule chain '{CHAIN_NAME}'")
 
 

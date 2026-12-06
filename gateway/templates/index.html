@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="vi">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SilverSense – Người chăm sóc</title>
+<title>SilverSense – Caregiver</title>
 <style>
   :root { --bg:#f4f6f8; --card:#fff; --ink:#1f2933; --muted:#6b7785; --line:#e2e6ea;
           --ok:#1e8e5a; --warn:#c98a00; --bad:#c0392b; --accent:#2563eb; }
@@ -34,50 +34,50 @@
 </head>
 <body>
 <header>
-  <h1>SilverSense · Người chăm sóc</h1>
-  <div><span class="clock" id="clock">--:--</span><span class="badge" id="mode">giờ thật</span></div>
+  <h1>SilverSense · Caregiver</h1>
+  <div><span class="clock" id="clock">--:--</span><span class="badge" id="mode">real time</span></div>
 </header>
 <main>
   <section>
-    <h2>Phòng của bà</h2>
-    <div class="row"><span>Nhiệt độ</span><span class="val" id="temperature">–</span></div>
-    <div class="row"><span>Độ ẩm</span><span class="val" id="humidity">–</span></div>
-    <div class="row"><span>Ánh sáng</span><span class="val" id="light">–</span></div>
-    <div class="row"><span>Chuyển động</span><span class="val" id="motion">–</span></div>
-    <div class="row"><span>Nhà tắm</span><span class="val" id="bathroom">–</span></div>
-    <div class="row"><span>Quạt đầu giường</span><span class="val" id="bedside_fan">–</span></div>
+    <h2>Grandma's room</h2>
+    <div class="row"><span>Temperature</span><span class="val" id="temperature">–</span></div>
+    <div class="row"><span>Humidity</span><span class="val" id="humidity">–</span></div>
+    <div class="row"><span>Light level</span><span class="val" id="light">–</span></div>
+    <div class="row"><span>Movement</span><span class="val" id="motion">–</span></div>
+    <div class="row"><span>Bathroom</span><span class="val" id="bathroom">–</span></div>
+    <div class="row"><span>Bedside fan</span><span class="val" id="bedside_fan">–</span></div>
     <div class="muted" id="room_error"></div>
   </section>
 
   <section>
-    <h2>Điều khiển tại chỗ <span class="val" id="link">–</span></h2>
-    <div class="row"><span>Quạt trần</span><button id="ceiling_fan" data-method="setCeilingFan">–</button></div>
-    <div class="row"><span>Đèn ngủ</span><button id="night_light" data-method="setNightLight">–</button></div>
-    <p class="muted">Lệnh đi thẳng qua cáp USB / ESP-NOW, vẫn chạy khi mất Internet.</p>
+    <h2>Local control <span class="val" id="link">–</span></h2>
+    <div class="row"><span>Ceiling fan</span><button id="ceiling_fan" data-method="setCeilingFan">–</button></div>
+    <div class="row"><span>Night light</span><button id="night_light" data-method="setNightLight">–</button></div>
+    <p class="muted">Commands go straight down the USB cable / ESP-NOW, so they still work without Internet.</p>
   </section>
 
   <section>
-    <h2>Hôm nay</h2>
-    <div class="row"><span>Thuốc</span><span class="val" id="pills">–</span></div>
-    <div class="row"><span>Giờ dậy</span><span class="val" id="wakeup">–</span></div>
-    <div class="row"><span>Nhà tắm</span><span class="val" id="visits">–</span></div>
-    <div class="row"><span>AI thói quen</span><span class="val" id="ai">–</span></div>
+    <h2>Today</h2>
+    <div class="row"><span>Pills</span><span class="val" id="pills">–</span></div>
+    <div class="row"><span>Woke up</span><span class="val" id="wakeup">–</span></div>
+    <div class="row"><span>Bathroom visits</span><span class="val" id="visits">–</span></div>
+    <div class="row"><span>AI routine check</span><span class="val" id="ai">–</span></div>
     <div class="muted" id="settings"></div>
   </section>
 
   <section>
-    <h2>Demo (tua thời gian)</h2>
-    <div>Tốc độ</div>
+    <h2>Demo (fast-forward time)</h2>
+    <div>Speed</div>
     <div class="btns" id="speeds">
       <button data-speed="1">×1</button><button data-speed="60">×60</button><button data-speed="120">×120</button>
     </div>
-    <div>Nhảy tới giờ</div>
+    <div>Jump to</div>
     <div class="btns">
       <button data-jump="05:55">05:55</button><button data-jump="06:55">06:55</button>
       <button data-jump="11:58">11:58</button><button data-jump="18:58">18:58</button>
-      <input type="time" id="jump_time"><button class="primary" id="jump_go">Nhảy</button>
+      <input type="time" id="jump_time"><button class="primary" id="jump_go">Jump</button>
     </div>
-    <div class="btns"><button id="real">Về giờ thật</button></div>
+    <div class="btns"><button id="real">Back to real time</button></div>
     <div id="msg" class="muted"></div>
   </section>
 </main>
@@ -90,30 +90,30 @@ const yesNo = (v, yes, no) => v === true ? yes : v === false ? no : "–";
 async function post(url, body) {
   const r = await fetch(url, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
   const data = await r.json().catch(() => ({}));
-  $("msg").textContent = r.ok ? "Đã gửi ✓" : "Lỗi: " + (data.error || r.status);
+  $("msg").textContent = r.ok ? "Sent ✓" : "Error: " + (data.error || r.status);
   refresh();
 }
 
 function render(s) {
   $("clock").textContent = s.virtual_time;
-  $("mode").textContent = s.demo_mode ? "DEMO ×" + s.scale : "giờ thật";
+  $("mode").textContent = s.demo_mode ? "DEMO ×" + s.scale : "real time";
   $("mode").className = "badge" + (s.demo_mode ? " demo" : "");
 
   const r = s.room || {};
   set("temperature", r.temperature != null ? r.temperature + " °C" : "–");
   set("humidity", r.humidity != null ? r.humidity + " %" : "–");
   set("light", r.light != null ? r.light + " %" : "–");
-  set("motion", yesNo(r.motion, "có người đi lại", "yên tĩnh"));
-  const inBath = s.in_bathroom_min != null ? `có người (${s.in_bathroom_min} phút)` : yesNo(r.bathroom_occupied, "có người", "trống");
+  set("motion", yesNo(r.motion, "someone moving", "quiet"));
+  const inBath = s.in_bathroom_min != null ? `occupied (${s.in_bathroom_min} min)` : yesNo(r.bathroom_occupied, "occupied", "free");
   set("bathroom", inBath, s.in_bathroom_min > s.settings.bathroom_limit_min ? "bad" : "");
   set("bedside_fan", r.bedside_fan != null ? r.bedside_fan + " %" : "–");
   $("room_error").textContent = s.room_error || "";
 
   const a = s.actuator;
-  set("link", a.online ? "● kết nối" : "● mất kết nối", a.online ? "ok" : "bad");
+  set("link", a.online ? "● connected" : "● disconnected", a.online ? "ok" : "bad");
   for (const key of ["ceiling_fan", "night_light"]) {
     const btn = $(key);
-    btn.textContent = a[key] ? "BẬT" : "TẮT";
+    btn.textContent = a[key] ? "ON" : "OFF";
     btn.className = a[key] ? "on" : "";
     btn.disabled = !a.online;
     btn.dataset.state = a[key] ? "1" : "";
@@ -121,24 +121,24 @@ function render(s) {
 
   const pills = s.settings.pill_schedule.map(dose => {
     const st = s.today.pills[dose];
-    return dose + " " + (st ? (st.startsWith("taken") ? "✓" : st === "missed" ? "✗ quên" : "⏳ chờ") : "·");
+    return dose + " " + (st ? (st.startsWith("taken") ? "✓" : st === "missed" ? "✗ missed" : "⏳ due") : "·");
   });
   set("pills", pills.join("   "), Object.values(s.today.pills).includes("missed") ? "bad" : s.pill_due ? "warn" : "");
-  set("wakeup", s.today.wakeup ? s.today.wakeup : s.today.late_wakeup ? "chưa dậy (trễ!)" : "chưa",
+  set("wakeup", s.today.wakeup ? s.today.wakeup : s.today.late_wakeup ? "not yet (late!)" : "not yet",
       s.today.late_wakeup ? "bad" : s.today.wakeup ? "ok" : "");
   set("visits", s.today.bathroom_visits.length
-      ? s.today.bathroom_visits.map(v => `${v.at} (${v.minutes}′)`).join(", ") : "chưa");
+      ? s.today.bathroom_visits.map(v => `${v.at} (${v.minutes}′)`).join(", ") : "none yet");
   if (s.ai) {
     const bad = s.ai.type && s.ai.type !== "none";
-    set("ai", (bad ? "⚠ " : "✓ ") + (s.ai.info || "đang học…") + ` (điểm ${s.ai.score})`, bad ? "bad" : "ok");
+    set("ai", (bad ? "⚠ " : "✓ ") + (s.ai.info || "learning…") + ` (score ${s.ai.score})`, bad ? "bad" : "ok");
     $("ai").style.textAlign = "right";
-  } else set("ai", "chưa có model (chạy ai/train_eval.py)", "muted");
-  $("settings").textContent = `Ngưỡng: thuốc trễ > ${s.settings.pill_window_min}′ · nhà tắm > ${s.settings.bathroom_limit_min}′ · dậy trước ${s.settings.wakeup_limit}`;
+  } else set("ai", "no model yet (run ai/train_eval.py)", "muted");
+  $("settings").textContent = `Limits: pill late > ${s.settings.pill_window_min}′ · bathroom > ${s.settings.bathroom_limit_min}′ · wake up before ${s.settings.wakeup_limit}`;
 }
 
 async function refresh() {
   try { render(await (await fetch("/api/status")).json()); }
-  catch (e) { $("link").textContent = "gateway không phản hồi"; $("link").className = "val bad"; }
+  catch (e) { $("link").textContent = "gateway not responding"; $("link").className = "val bad"; }
 }
 
 for (const key of ["ceiling_fan", "night_light"])

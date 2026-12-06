@@ -63,7 +63,7 @@ def test_low_activity_needs_three_complete_watched_hours():
 def test_explain_is_readable():
     m = model()
     assert "06:30" in explain("late_wakeup", {"late_wakeup": 9.0}, m)
-    assert explain("none", {}, m).startswith("Sinh hoạt bình thường")
+    assert explain("none", {}, m).startswith("Normal routine")
 
 
 def test_synthetic_evaluation_stays_good():

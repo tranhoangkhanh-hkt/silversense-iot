@@ -154,7 +154,7 @@ void initEspNow() {
 
 // ---- Web Server SoftAP (T07) ----
 const char INDEX_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
-<html lang="vi">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -172,20 +172,20 @@ const char INDEX_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
 </style>
 </head>
 <body>
-  <h1>SilverSense — Điều khiển tại chỗ</h1>
-  <div class="sub">SoftAP nội bộ (không cần Internet)</div>
-  <div class="card"><div><div class="name">Quạt trần (CH1)</div><div class="state" id="s1">...</div></div><button id="b1" onclick="tog(1)">...</button></div>
-  <div class="card"><div><div class="name">Đèn ngủ (CH2)</div><div class="state" id="s2">...</div></div><button id="b2" onclick="tog(2)">...</button></div>
-  <div class="card"><div><div class="name">Kênh 3 (CH3)</div><div class="state" id="s3">...</div></div><button id="b3" onclick="tog(3)">...</button></div>
-  <div class="card"><div><div class="name">Kênh 4 (CH4)</div><div class="state" id="s4">...</div></div><button id="b4" onclick="tog(4)">...</button></div>
+  <h1>SilverSense — Local control</h1>
+  <div class="sub">Private Wi-Fi of the relay board (works without Internet)</div>
+  <div class="card"><div><div class="name">Ceiling fan (CH1)</div><div class="state" id="s1">...</div></div><button id="b1" onclick="tog(1)">...</button></div>
+  <div class="card"><div><div class="name">Night light (CH2)</div><div class="state" id="s2">...</div></div><button id="b2" onclick="tog(2)">...</button></div>
+  <div class="card"><div><div class="name">Channel 3 (CH3)</div><div class="state" id="s3">...</div></div><button id="b3" onclick="tog(3)">...</button></div>
+  <div class="card"><div><div class="name">Channel 4 (CH4)</div><div class="state" id="s4">...</div></div><button id="b4" onclick="tog(4)">...</button></div>
 <script>
 function render(d){
   const vals=[d.ceiling_fan,d.night_light,d.ch3,d.ch4];
   vals.forEach((v,i)=>{
     const idx=i+1;
-    document.getElementById('s'+idx).textContent=v?'Đang BẬT':'Đang TẮT';
+    document.getElementById('s'+idx).textContent=v?'Currently ON':'Currently OFF';
     const b=document.getElementById('b'+idx);
-    b.textContent=v?'TẮT':'BẬT';
+    b.textContent=v?'Turn OFF':'Turn ON';
     b.className=v?'on':'off';
   });
 }
