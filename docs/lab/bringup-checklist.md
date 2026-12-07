@@ -120,5 +120,5 @@ pio run -d firmware/bridge-node
 | Thiết bị | Chip xác nhận | Cổng COM | Địa chỉ MAC |
 |---|---|---|---|
 | `actuator-node` (YD-ESP32-C3) | ESP32-C3 | `COM7` | `48:CA:43:E5:C3:68` |
-| `bridge-node` (QSZNTEC) | ESP32-C6 ✅ | — | `F0:F5:BD:0B:C5:48` |
+| `bridge-node` (QSZNTEC) | ESP32-C6 ✅ | `COM8` | `F0:F5:BD:0B:C5:48` |
 

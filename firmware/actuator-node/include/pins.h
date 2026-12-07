@@ -2,13 +2,13 @@
 // Theo repo mẫu branch ESP32-C3-Relay và Tasmota template của mạch này.
 #pragma once
 
-// ---- 4 relay, ACTIVE-LOW: ghi LOW = relay đóng (bật) [VERIFY ở lab] ----
+// ---- 4 relay, ACTIVE-HIGH ✅ (xác minh ở lab 07/12): ghi HIGH = relay đóng (bật) ----
 #define PIN_RELAY_CEILING_FAN  4   // CH1 = "quạt trần"
 #define PIN_RELAY_NIGHT_LIGHT  5   // CH2 = "đèn ngủ"
 #define PIN_RELAY_CH3          6   // dự phòng
 #define PIN_RELAY_CH4          7   // dự phòng
-#define RELAY_ON   LOW
-#define RELAY_OFF  HIGH
+#define RELAY_ON   HIGH
+#define RELAY_OFF  LOW
 
 // ---- 4 nút bấm tay (nhấn ngắn = đảo relay tương ứng) ----
 // GPIO0/8/9 là chân strapping: KHÔNG giữ nút khi cắm nguồn (mạch sẽ vào chế độ nạp).

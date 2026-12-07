@@ -9,7 +9,7 @@
 | Mạch | Chip | Đặc điểm | Vai trò |
 |---|---|---|---|
 | **YoloUNO** (OhStem, khuôn Arduino UNO, vỏ xanh) | ESP32-S3-WROOM-1 **N16R8** (16 MB flash, 8 MB PSRAM) | USB-C; `VIN` 6–12 V; nút BOOT/RST; LED D13 (GPIO48); NeoPixel "Neo" (GPIO45); 4 cổng vàng (analog), 4 cổng trắng (digital), 4 cổng đỏ (I2C); header servo `G 5V S` (S = D2, D13, D12, D11) | **room-node**: cảm biến, LCD, servo, quạt mini, IR, OTA. Nối **thẳng** CoreIOT qua Wi-Fi |
-| **YD-ESP32-C3-4IN4OUT** (vỏ nhựa trong, ăng-ten ngoài) | **ESP32-C3** | 4 relay **GPIO4/5/6/7** (**active-low** theo repo mẫu); 4 nút **GPIO0/1/8/9**; USB-B (USB-to-Serial); jack DC + cổng XT60. Repo mẫu của thầy có branch `ESP32-C3-Relay` viết cho chính mạch này | **actuator-node**: relay quạt trần (CH1), đèn ngủ (CH2), 4 nút tay, web server SoftAP (T07), ESP-NOW (T06) |
+| **YD-ESP32-C3-4IN4OUT** (vỏ nhựa trong, ăng-ten ngoài) | **ESP32-C3** | 4 relay **GPIO4/5/6/7** (**active-high ✅** xác minh trên mạch lab 07/12); 4 nút **GPIO0/1/8/9**; USB-B (USB-to-Serial); jack DC + cổng XT60. Repo mẫu của thầy có branch `ESP32-C3-Relay` viết cho chính mạch này | **actuator-node**: relay quạt trần (CH1), đèn ngủ (CH2), 4 nút tay, web server SoftAP (T07), ESP-NOW (T06) |
 | **QSZNTEC** (bảng mạch tím, vỏ trần) | ESP32-C6 ✅ | 4 relay Songle 5 V (COM/NO/NC, 10 A); 4 ngõ vào cách ly quang; nguồn jack DC + cầu đấu V+; USB-C; BOOT/RESET; header UEXT1/UEXT2 | **bridge-node**: chỉ chuyển ESP-NOW ↔ USB serial, không dùng relay (nên không phụ thuộc pinout relay chưa biết) |
 
 - Biết chip chính xác: lúc upload, PlatformIO/esptool in dòng `Chip is ESP32-C3...`, hoặc chạy `esptool.py chip_id`.
