@@ -3,6 +3,7 @@
 The gateway logs in like a user (tenant account) and:
   - reads the room-node's recent events  (GET  /api/plugins/telemetry/DEVICE/{id}/values/timeseries)
   - sends it commands                     (POST /api/plugins/rpc/oneway/{id})
+  - demo helpers: clear active alarms, set the heat thresholds (shared attributes)
 """
 import logging
 import time
@@ -68,11 +69,29 @@ class RoomClient:
             names += [f"{a['type']} ({a['severity']})" for a in r.json()["data"]]
         return names
 
-    def rpc(self, method: str, params: dict):
+    def clear_alarms(self, device_ids: list[str]) -> int:
+        """Clear every active alarm of these devices (demo reset: only a NEW alarm sends Telegram).
+        Clearing through the API does not go through the rule chain's Telegram node."""
+        count = 0
+        for device in device_ids:
+            r = self._call("GET", f"/api/alarm/DEVICE/{device}", params={
+                "searchStatus": "ACTIVE", "pageSize": 100, "page": 0})
+            r.raise_for_status()
+            for alarm in r.json()["data"]:
+                self._call("POST", f"/api/alarm/{alarm['id']['id']}/clear").raise_for_status()
+                count += 1
+        return count
+
+    def set_shared(self, values: dict):
+        """Write shared attributes of the room-node (e.g. temp_warm / temp_hot for the heat scene)."""
+        self._call("POST", f"/api/plugins/telemetry/DEVICE/{self.device_id}/attributes/SHARED_SCOPE",
+                   json=values).raise_for_status()
+
+    def rpc(self, method: str, params: dict, quiet: bool = False):
         """Fire-and-forget command to the room-node (one-way RPC)."""
         r = self._call("POST", f"/api/plugins/rpc/oneway/{self.device_id}",
                        json={"method": method, "params": params, "timeout": 5000})
         if r.status_code >= 400:
             log.warning("RPC %s -> room-node failed: HTTP %s %s", method, r.status_code, r.text[:120])
-        else:
+        elif not quiet:
             log.info("RPC -> room-node: %s %s", method, params)

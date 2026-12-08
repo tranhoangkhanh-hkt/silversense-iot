@@ -20,7 +20,8 @@ def facts(status: dict, room: dict | None = None, alarms: list[str] | None = Non
     room = room or {}
     ai = status.get("ai") or {}
     return {
-        "now": status["virtual_time"] + (f" (virtual clock, demo ×{status['scale']:g})" if status["demo_mode"] else ""),
+        "now": status["virtual_time"] + ("" if not status["demo_mode"] else " (virtual clock, demo paused)"
+                                         if status["scale"] == 0 else f" (virtual clock, demo ×{status['scale']:g})"),
         "wakeup": today["wakeup"] or ("NOT UP YET, later than her usual time" if today["late_wakeup"] else "not up yet"),
         "pills": pills,
         "bathroom_visits": [f"{v['at']} ({v['minutes']} min)" for v in today["bathroom_visits"]],

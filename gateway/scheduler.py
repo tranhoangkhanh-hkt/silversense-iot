@@ -14,6 +14,7 @@ from datetime import datetime, timedelta
 class Rpc:                 # command to ss-room-node
     method: str
     params: dict
+    quiet: bool = field(default=False, compare=False)   # repeated refresh: do not fill the log
 
 
 @dataclass
@@ -71,6 +72,8 @@ class Scheduler:
         self.bath_start = None         # virtual time someone entered the bathroom
         self.bath_alerted = False
         self.motion_count = 0          # motion pulses in the current virtual hour
+        self.motion_on = False         # PIR output right now (stays true while someone keeps moving)
+        self.motion_after_jump = False # PIR was still true at a demo jump: count it once at the new time
         self.log = {}                  # per virtual day: what happened (for the web UI, AI and the LLM bot)
 
     def day_log(self, vts: float) -> dict:
@@ -85,8 +88,11 @@ class Scheduler:
             return self._pill_taken(vts)
         if key == "bathroom_occupied":
             return self._bathroom(bool(value), vts)
-        if key == "motion" and value:
-            return self._motion(vts)
+        if key == "motion":
+            self.motion_on = bool(value)
+            if not value:
+                self.motion_after_jump = False
+            return self._motion(vts) if value else []
         return []
 
     def _pill_taken(self, vts):
@@ -125,8 +131,17 @@ class Scheduler:
             self.last_tick = vnow      # first tick (or clock went back): only remember where we are
             return []
         start, self.last_tick = self.last_tick, vnow
-        return self._pills(start, vnow) + self._bathroom_limit(vnow) + self._wakeup(start, vnow) \
-            + self._activity(start, vnow)
+        return self._pills(start, vnow) + self._bathroom_limit(vnow) + self._still_moving(vnow) \
+            + self._wakeup(start, vnow) + self._activity(start, vnow)
+
+    def _still_moving(self, vnow):
+        """The room-node sends motion only when it CHANGES. If the PIR was already true before a demo
+        jump (someone kept moving in front of it), no new 'true' arrives after the jump, yet she is up.
+        Seen at the lab: waving for a long time after the jump never counted as waking up."""
+        if self.motion_after_jump and datetime.fromtimestamp(vnow).hour >= WAKE_FROM_HOUR:
+            self.motion_after_jump = False
+            return self._motion(vnow)
+        return []
 
     def _pills(self, start, vnow):
         actions = []
@@ -183,3 +198,4 @@ class Scheduler:
         self.pill_due = None
         self.bath_start = None
         self.motion_count = 0
+        self.motion_after_jump = self.motion_on

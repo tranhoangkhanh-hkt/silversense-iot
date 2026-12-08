@@ -30,6 +30,15 @@
   input[type=time] { font:inherit; padding:6px 8px; border:1px solid var(--line); border-radius:8px; }
   #msg { min-height:20px; font-size:13px; }
   ul { margin:4px 0 0; padding-left:18px; }
+  #scenario { display:none; margin:16px auto 0; max-width:1160px; padding:12px 16px; border-radius:10px;
+              background:#fff4e0; border:1px solid #f0c36d; }
+  #scenario b { font-size:15px; }
+  #scenario ol { margin:6px 0 0; padding-left:20px; columns:2; }
+  #scenario li.done { color:var(--muted); text-decoration:line-through; }
+  .tag { font-size:11px; padding:1px 6px; border-radius:999px; background:#eef2ff; color:var(--accent); }
+  .tag.script { background:#fff4e0; color:var(--warn); }
+  .tag.muted { background:#f1f3f5; color:var(--muted); }
+  .events { font-size:13px; font-variant-numeric:tabular-nums; }
 </style>
 </head>
 <body>
@@ -37,6 +46,12 @@
   <h1>SilverSense · Caregiver</h1>
   <div><span class="clock" id="clock">--:--</span><span class="badge" id="mode">real time</span></div>
 </header>
+<div id="scenario">
+  <b id="sc_title"></b>
+  <div>Scripted scene (demo mode): Grandma's sensor events (movement, pill button, bathroom) are replayed
+    from a script. The clock, pill box, AI check, alarms and Telegram messages are live.</div>
+  <ol id="sc_steps"></ol>
+</div>
 <main>
   <section>
     <h2>Grandma's room</h2>
@@ -78,13 +93,31 @@
       <input type="time" id="jump_time"><button class="primary" id="jump_go">Jump</button>
     </div>
     <div class="btns"><button id="real">Back to real time</button></div>
+    <div>Scripted scenes (clear old alarms, jump to 05:55 of a new day, ×120, pause at the end)</div>
+    <div class="btns">
+      <button class="primary" data-scenario="normal_morning">▶ A normal morning</button>
+      <button class="primary" data-scenario="grandma_not_up">▶ Grandma does not get up</button>
+      <button id="stop_scenario">■ Stop</button>
+    </div>
+    <div>Before a take</div>
+    <div class="btns">
+      <button id="clear_alarms">Clear all alarms</button>
+      <button id="heat">Heat scene: limits = now +1 / +2 °C</button>
+      <button id="heat_reset">Limits back to 30 / 33 °C</button>
+    </div>
     <div id="msg" class="muted"></div>
+  </section>
+
+  <section>
+    <h2>Recent events</h2>
+    <div class="events" id="events"><span class="muted">none yet</span></div>
   </section>
 </main>
 
 <script>
 const $ = id => document.getElementById(id);
 const set = (id, text, cls = "") => { const el = $(id); el.textContent = text; el.className = "val " + cls; };
+const el = (tag, text, cls = "") => { const e = document.createElement(tag); e.textContent = text; e.className = cls; return e; };
 const yesNo = (v, yes, no) => v === true ? yes : v === false ? no : "–";
 
 async function post(url, body) {
@@ -96,7 +129,7 @@ async function post(url, body) {
 
 function render(s) {
   $("clock").textContent = s.virtual_time;
-  $("mode").textContent = s.demo_mode ? "DEMO ×" + s.scale : "real time";
+  $("mode").textContent = !s.demo_mode ? "real time" : s.scale === 0 ? "DEMO paused" : "DEMO ×" + s.scale;
   $("mode").className = "badge" + (s.demo_mode ? " demo" : "");
 
   const r = s.room || {};
@@ -133,6 +166,22 @@ function render(s) {
     set("ai", (bad ? "⚠ " : "✓ ") + (s.ai.info || "learning…") + ` (score ${s.ai.score})`, bad ? "bad" : "ok");
     $("ai").style.textAlign = "right";
   } else set("ai", "no model yet (run ai/train_eval.py)", "muted");
+  const sc = s.scenario;
+  $("scenario").style.display = sc ? "block" : "none";
+  if (sc) {
+    $("sc_title").textContent = "▶ " + sc.title + (sc.finished ? ` (finished, clock paused at ${sc.end})` : "");
+    $("sc_steps").replaceChildren(...sc.steps.map(st =>
+      el("li", st.at + " " + st.note, st.done ? "done" : "")));
+  }
+  // textContent only: values come from devices, never insert them as HTML
+  const names = {motion: "movement", bathroom_occupied: "bathroom", pill_taken: "pill button", sos: "SOS button"};
+  $("events").replaceChildren(...(s.events.length ? s.events.map(e => {
+    const tag = e.source === "scenario" ? "script" : e.source === "sensor" ? "" : "muted";
+    const row = el("div", "", "row");
+    row.append(el("span", `${e.real} · ${e.virtual}  ${names[e.key] || e.key} = ${e.value}`),
+               el("span", e.source, "tag " + tag));
+    return row;
+  }) : [el("span", "none yet", "muted")]));
   $("settings").textContent = `Limits: pill late > ${s.settings.pill_window_min}′ · bathroom > ${s.settings.bathroom_limit_min}′ · wake up before ${s.settings.wakeup_limit}`;
 }
 
@@ -147,6 +196,9 @@ document.querySelectorAll("[data-speed]").forEach(b => b.onclick = () => post("/
 document.querySelectorAll("[data-jump]").forEach(b => b.onclick = () => post("/api/demo", {action: "jump", value: b.dataset.jump}));
 $("jump_go").onclick = () => $("jump_time").value && post("/api/demo", {action: "jump", value: $("jump_time").value});
 $("real").onclick = () => post("/api/demo", {action: "real"});
+document.querySelectorAll("[data-scenario]").forEach(b => b.onclick = () => post("/api/demo", {action: "scenario", value: b.dataset.scenario}));
+for (const id of ["stop_scenario", "clear_alarms", "heat", "heat_reset"])
+  $(id).onclick = () => post("/api/demo", {action: id});
 
 refresh();
 setInterval(refresh, 2000);

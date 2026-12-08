@@ -107,6 +107,10 @@ void setup() {
 
     WiFi.mode(WIFI_STA);
     WiFi.disconnect();
+    // Modem sleep (mặc định ở STA) làm bridge xác nhận gói ESP-NOW chậm > 30 ms,
+    // actuator tưởng gửi lỗi nên gửi lại 2-4 bản trùng. Bridge cắm USB nên luôn thức.
+    WiFi.setSleep(false);
+    esp_wifi_set_ps(WIFI_PS_NONE);
     esp_wifi_set_channel(WIFI_CHANNEL, WIFI_SECOND_CHAN_NONE);
 
     if (esp_now_init() != ESP_OK) {

@@ -57,8 +57,12 @@ room-node ──MQTT──> CoreIOT ──REST (đọc lịch sử 1 s/lần)─
 | | `Scheduler.log` | Nhật ký từng ngày (thuốc, giờ dậy, nhà tắm, hoạt động) cho web UI (K8), AI (K9), bot LLM (K10) |
 | `room_client.py` | `events_since` | Đọc **lịch sử** (không chỉ giá trị mới nhất) để không mất xung motion true→false giữa 2 lần đọc |
 | | `rpc` | Gửi lệnh one-way tới room-node |
-| `scheduler_service.py` | `run` | Vòng lặp 1 s: đọc sự kiện, tick, gửi `virtual_time` mỗi 10 s |
-| | `on_attributes` / `on_rpc` | Shared attribute thay đổi; RPC `demoJump`, `setTimeScale` từ dashboard |
+| `scheduler_service.py` | `run` / `loop_once` | Vòng lặp 1 s: đọc sự kiện, phát bước kịch bản, tick, gửi `virtual_time` mỗi 10 s, gửi lại giờ cho LCD |
+| | `on_attributes` / `on_rpc` | Shared attribute thay đổi; RPC `demoJump`, `setTimeScale`, `loadScenario` từ dashboard |
+| | `publish_telemetry` | Mọi telemetry kèm `virtual_time` → tin Telegram ghi đúng giờ ảo (trước 08/12 lệch tới 20 phút ảo ở ×120) |
+| | `clock_params` | Giờ gửi LCD được tính **lúc gửi**, cộng trước 0,7 s × scale (độ trễ RPC); gửi lại mỗi 10 s nên lệnh `setClock` bị rớt cũng tự lành |
+| `scenario.py` | `SCENARIOS`, `ScenarioPlayer` | **Cảnh kịch bản** (08/12): phát motion / pill_taken / bathroom_occupied đúng giờ ảo vào `Scheduler.on_event`, chỗ sự kiện thật vẫn đi vào. Trong lúc chạy, sự kiện thật của 3 key này bị bỏ qua (vẫn hiện trên web, nhãn *not used*). Cuối cảnh đồng hồ dừng (`pause_at`) |
+| `scheduler.py` | `_still_moving` | PIR còn `true` lúc nhảy giờ thì tính là đã dậy ngay ở giờ mới (firmware chỉ gửi khi **đổi**, nên vẫy tay sau khi nhảy không tạo sự kiện mới: lỗi lab 07/12) |
 | `coreiot_gateway.py` | `send_own_telemetry`, `_on_message` | Cùng 1 kết nối MQTT vừa làm gateway cho con, vừa là device `ss-gateway` (attributes, RPC của chính nó) |
 | `demo.py` | | Điều khiển demo từ dòng lệnh: `python gateway/demo.py speed 120`, `python gateway/demo.py jump 06:55` (gửi RPC tới `ss-gateway` qua CoreIOT) |
 | `coreiot/setup_gateway.py` | `main` | Tạo shared attributes mặc định, chép Telegram settings, tạo rule chain `SilverSense Gateway`, gắn vào profile `ss-gateway` |
@@ -66,6 +70,8 @@ room-node ──MQTT──> CoreIOT ──REST (đọc lịch sử 1 s/lần)─
 **Thời điểm của sự kiện** = giờ ảo lúc gateway **nhìn thấy** nó (trễ ≤ 1 s thật ≈ 2 phút ảo ở ×120), không dùng timestamp của server: đồng hồ server lệch laptop vài giây, nhân 120 thành vài phút.
 
 **Đã kiểm chứng (03/12, ×120)**: `demoJump 06:55` → 07:00 `dispensePill` + LCD + đèn vàng → 07:30 `pill_missed` → 08:00 `late_wakeup` → vào nhà tắm 08:03, 08:23 `bathroom_alert` → 3 alarm trên `ss-gateway` + Telegram. `demoJump 11:58` → 12:00 nhắc thuốc → bấm `pill` → đèn xanh, không báo quên. Unit test: `python -m pytest gateway/tests -q` (11 test, thay cả ngày bằng vài mili-giây).
+
+**Vì sao có cảnh kịch bản (lab 07/12)**: ở ×120 mỗi giây thật = 2 phút ảo, cửa sổ uống thuốc 30 phút ảo chỉ còn 15 s thật, mà đường remote → CoreIOT → gateway đã mất 1–3 s. Một lần PIR kẹt `true` hay remote bấm trượt là cả buổi sáng sai, phải quay lại từ đầu. Cảnh kịch bản giữ nguyên toàn bộ logic thật, chỉ thay 3 đầu vào bằng dữ liệu định sẵn, nên kết quả **deterministic** (lần nào chạy cũng y hệt). Cảm biến thật được chứng minh riêng ở giờ thật (cảnh 0b). Câu hỏi vấn đáp hay gặp: *"Vậy demo có giả không?"* → Chỉ 3 đầu vào là kịch bản, có ghi trên màn hình và trong báo cáo; mọi phản ứng phía sau là hệ thống thật. Đây là kỹ thuật kiểm thử phổ biến (replay test data cùng đồng hồ giả lập).
 
 **Lỗi đã gặp**: chạy 2 bản `gateway/main.py` (hoặc 2 room sim) cùng lúc → cùng client id/token → server đá nhau ra liên tục, log "connected" lặp mỗi giây. Chỉ chạy **một** bản mỗi chương trình.
 
@@ -78,7 +84,9 @@ Mở `http://localhost:5000` khi `gateway/main.py` đang chạy (không cần ch
 | Phòng của bà | REST CoreIOT (`room.latest`, cache 3 s) | Mất Internet → hiện "CoreIOT unreachable", phần còn lại vẫn chạy |
 | Điều khiển tại chỗ | `gateway.state` (telemetry actuator gần nhất) | Bấm → `send_local_rpc` → dòng JSON xuống link USB/ESP-NOW, id `local-N`; **không đi qua CoreIOT** nên chạy cả khi mất mạng. Telemetry sau đó vẫn lên CoreIOT nên dashboard đồng bộ |
 | Hôm nay | `scheduler.log` (K7) | Thuốc ✓ / ✗ quên / ⏳ chờ, giờ dậy, các lần vào nhà tắm |
-| Demo | `service.on_rpc` gọi trực tiếp | ×1 / ×60 / ×120, nhảy giờ, "Về giờ thật" (`demoReal`) |
+| Demo | `service.on_rpc` gọi trực tiếp | ×1 / ×60 / ×120, nhảy giờ, "Về giờ thật" (`demoReal`); 2 nút cảnh kịch bản; *Clear all alarms*; đặt ngưỡng nóng = nhiệt độ hiện tại +1 / +2 °C |
+| Khung vàng kịch bản | `service.status()["scenario"]` | Hiện khi cảnh kịch bản chạy: tên cảnh, câu "sensor events are replayed from a script…", các bước (bước xong bị gạch) |
+| Recent events | `service.events` | 12 sự kiện gần nhất, nhãn **sensor** / **scenario** / **sensor (not used…)** |
 
 | File | Làm gì |
 |---|---|

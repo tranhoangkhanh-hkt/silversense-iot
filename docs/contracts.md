@@ -105,6 +105,8 @@ Màu NeoPixel: xanh lá = bình thường, vàng = tới giờ thuốc, đỏ = 
 **Shared attributes**: `demo_mode` (bool), `time_scale` (1/60/120), `pill_schedule` (`"07:00,12:00,19:00"`), `pill_window_min` (30), `bathroom_limit_min` (20), `wakeup_limit` (`"08:00"`).
 
 **RPC nhận**: `demoJump {"hhmm":"05:55"}` (nhảy **tới** HH:MM kế tiếp, không lùi), `setTimeScale {"scale":120}` (bật demo với tốc độ đó), `demoReal {}` (về giờ thật ×1). Trả lời `{"virtual_time":"HH:MM","scale":120}`.
+`loadScenario {"name":"normal_morning" | "grandma_not_up"}` (08/12): cảnh kịch bản, xem `gateway/scenario.py`. Gateway clear alarm cũ, nhảy tới 05:55 của một ngày mới, ×120, phát sự kiện motion / pill_taken / bathroom_occupied theo kịch bản (sự kiện thật của 3 key này bị bỏ qua trong lúc chạy), dừng đồng hồ ở cuối cảnh (`scale` = 0).
+Mọi telemetry của `ss-gateway` từ 08/12 đều kèm `virtual_time` (để tin Telegram ghi đúng giờ ảo). `setClock` gửi room-node được tính lúc gửi đi, cộng trước 0,7 s × scale (bù độ trễ), và gửi lại mỗi 10 s khi đồng hồ chạy nhanh. Lúc đồng hồ dừng thì gửi scale 0.001, vì firmware không nhận scale 0.
 
 `demo_mode = false` → gateway quay về giờ thật, ×1. Trạng thái demo chỉ nằm trong RAM của gateway; khởi động lại là về giờ thật.
 

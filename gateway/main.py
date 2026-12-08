@@ -34,6 +34,10 @@ log = logging.getLogger("gateway")
 # short id used on the serial link  ->  (device name on CoreIOT, device profile)
 DEVICES = {"actuator": ("ss-actuator-node", "ss-actuator")}
 NAME_TO_SHORT = {name: short for short, (name, _) in DEVICES.items()}
+# ESP-NOW retry copies: when the sender misses the radio ACK it sends the same JSON line again,
+# although the bridge already got it (seen at the lab: 2-4 copies within ~100 ms). Real repeats
+# (30 s heartbeat, a new button press = a different state) are never this close together.
+DUPLICATE_WINDOW_S = 1.0
 
 
 class Gateway:
@@ -44,10 +48,21 @@ class Gateway:
         self.link_lock = threading.Lock()
         self.state = {short: {} for short in DEVICES}   # last telemetry of each local device (web UI)
         self.local_ids = itertools.count(1)
+        self.recent_lines = {}               # line -> monotonic time it was last handled
+
+    def is_duplicate(self, line: str, now: float) -> bool:
+        """True for an identical line seen less than DUPLICATE_WINDOW_S ago (ESP-NOW retry copy)."""
+        self.recent_lines = {l: t for l, t in self.recent_lines.items() if now - t < DUPLICATE_WINDOW_S}
+        if line in self.recent_lines:
+            return True
+        self.recent_lines[line] = now
+        return False
 
     # ---------------------------------------------------------------- upstream: device -> CoreIOT
     def handle_line(self, line: str):
         """Route one JSON line from a local device to the right Gateway API call."""
+        if self.is_duplicate(line.strip(), time.monotonic()):
+            return
         try:
             msg = json.loads(line)
         except json.JSONDecodeError:

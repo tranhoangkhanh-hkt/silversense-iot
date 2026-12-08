@@ -4,11 +4,19 @@
 > File này dùng cùng [demo-day.md](demo-day.md): demo-day là bảng tra nhanh và mục đo số liệu (§6); file này là kịch bản chi tiết.
 > Video nộp **≤ 10 phút**: quay từng cảnh thành clip riêng, Như Ý cắt ghép theo thứ tự câu chuyện, lồng lời thoại tiếng Anh (cột *Narration*).
 
+> **Đổi cách quay từ 08/12** (sau buổi lab 07/12 quay mãi không xong cảnh 1):
+> - **Cảnh 1 và 2 (hai buổi sáng, giờ ảo ×120) không diễn tay nữa.** Bấm một nút trên `localhost:5000`, gateway tự phát 3 loại sự kiện của bà (cử động, nút uống thuốc, nhà tắm) theo **kịch bản** (scripted scene). Đồng hồ ảo, LCD, đèn, AI, alarm, Telegram đều chạy **thật**. Lần nào chạy cũng ra y hệt, nên mỗi cảnh quay **một lần**.
+> - Trong lúc kịch bản chạy, PIR/remote/siêu âm thật **bị bỏ qua**: người đi ngang qua không phá được cảnh. Web UI hiện khung vàng ghi rõ cảnh này là kịch bản, nên video tự khai báo đúng sự thật.
+> - Để chứng minh cảm biến là thật: thêm **cảnh 0b "Live sensors"** quay ở giờ thật (vẫy tay, bấm remote, đưa bìa trước siêu âm → thấy sự kiện hiện ngay).
+> - Mọi cảnh còn lại là giờ thật, mỗi clip 20–60 s; hỏng clip nào quay lại clip đó.
+> - Gateway mới: LCD được gửi lại giờ mỗi 10 s (hết đứng ở 05:55 hay lệch giờ), tin Telegram ghi đúng giờ ảo, có nút **Clear all alarms** và nút đặt ngưỡng nóng tự động.
+> - **Máy chạy gateway phải `git pull` bản mới** (A5) rồi mới chạy `python gateway/main.py`. Kiểm tra: khung *Demo* trên `localhost:5000` có nút **▶ A normal morning**.
+
 ## 0. Phân vai trong buổi quay
 
 | Người | Việc |
 |---|---|
-| **Khánh** (laptop) | Chạy lệnh, bấm trên web người chăm sóc (`localhost:5000`) và CoreIOT, **quay màn hình** |
+| **Khánh** (laptop) | Chạy lệnh, bấm trên web người chăm sóc (`localhost:5000`) và CoreIOT, **quay màn hình**. "Laptop" trong file này = **máy đang chạy `gateway/main.py`** và cắm bridge (07/12 là máy Như Ý) |
 | **Huy** (tay) | Thao tác vật lý: che/mở PIR, cầm DHT20, đưa bìa trước siêu âm, bấm remote, rút/cắm điện |
 | **Như Ý** (camera) | Quay mô hình bằng **điện thoại 2**, chụp ảnh cho báo cáo, ghi giờ ra giấy |
 
@@ -28,11 +36,11 @@ Tên clip: `Sxx_<mã điểm>_<nội dung>_cam.mp4` (điện thoại quay mô h�
 ### A1. Kiểm đồ khi mượn (tick từng món)
 
 - [ ] **YoloUNO** (vỏ xanh) + cáp **USB-C có truyền dữ liệu**
-- [ ] DHT20, LCD 16x2, PIR, siêu âm, cảm biến ánh sáng, mắt thu IR + **remote (có pin)**, quạt mini, servo
-- [ ] **7 dây 4 chân** OhStem (cho 7 module cắm cổng) và 1 servo (dây 3 màu, cắm header riêng)
+- [ ] DHT20, LCD 16x2, PIR, siêu âm, cảm biến ánh sáng, mắt thu IR + **remote (có pin)**, quạt mini (servo hộp thuốc: **bỏ từ 08/12**, hỏng)
+- [ ] **7 dây 4 chân** OhStem (cho 7 module cắm cổng) (servo đã bỏ)
 - [ ] **YD-ESP32-C3** (vỏ nhựa trong, có ăng-ten) + cáp **USB-B** + cục sạc USB 5 V (hoặc cổng USB thứ 2 của laptop)
 - [ ] **QSZNTEC** (bảng mạch tím) + cáp **USB-C**
-- [ ] Mô hình nhà carton, băng keo, **1 cốc giấy** (úp che PIR), **1 tấm bìa nhỏ** (làm "người trong nhà tắm" trước siêu âm)
+- [ ] Mô hình nhà carton, băng keo, **1 tấm bìa nhỏ** (làm "người trong nhà tắm" trước siêu âm), 1 cốc giấy (úp che PIR khi cần yên tĩnh, ví dụ cảnh 5)
 
 ### A2. Đấu dây room-node (YoloUNO), **rút USB trước khi cắm dây**
 
@@ -47,7 +55,7 @@ Quy tắc: **màu viền module = màu cổng**. Dây 4 chân có khóa, chỉ c
 | 5 | PIR | **D8–D7** | trắng | Phòng ngủ, hướng vào giường |
 | 6 | Mắt thu IR | **D10–D9** | trắng | Chỗ thoáng, bấm remote dễ trúng |
 | 7 | Cảm biến ánh sáng | **A1–A0** | **vàng** | Phòng ngủ, chỗ lấy tay che được |
-| 8 | Servo (hộp thuốc) | Header servo, hàng **D2** | — | Hộp thuốc. Dây servo: **nâu → G**, **đỏ → 5V**, **cam → S** |
+| 8 | ~~Servo (hộp thuốc)~~ | — | — | **Bỏ từ 08/12 (servo hỏng).** Nhắc thuốc chỉ bằng LCD + NeoPixel vàng, xác nhận bằng nút A remote. Firmware không cần sửa |
 
 NeoPixel và LED trên mạch dùng luôn, không cắm gì. Ảnh: `fig02_wiring_room_node.jpg` (chụp từ trên xuống, thấy rõ cổng nào cắm module nào).
 
@@ -119,30 +127,27 @@ python gateway/main.py
 ```
 
    Mong đợi trong log: kết nối CoreIOT → `local link open: serial:COM7` → `[bridge] bridge ready mac=... ch=1` → telemetry của `actuator` mỗi 30 s → `[bridge] espnow tx_ok=... tx_fail=...`.
-5. Trình duyệt laptop mở 3 tab: `http://localhost:5000` (web người chăm sóc), dashboard **SilverSense - Family** (đăng nhập tenant), CoreIOT → Alarms.
+5. Trình duyệt laptop mở 2 tab: `http://localhost:5000` (web người chăm sóc) và dashboard **SilverSense - Family** (đăng nhập tenant). Khung *Demo* phải có nút **▶ A normal morning**; không có thì gateway đang chạy bản cũ (chưa `git pull`).
+   ⚠️ **Mỗi lúc chỉ mở MỘT dashboard CoreIOT** trên tất cả máy và điện thoại (kể cả trang *Latest telemetry*, trang Alarms, public link). Mở nhiều chỗ thì CoreIOT giới hạn số kênh realtime (WebSocket subscription) và widget thay phiên nhau đứng hình (lỗi 07/12). Cần xem alarm thì cuộn xuống bảng Alarms ngay trên dashboard.
 6. Thử nhanh: trên `localhost:5000` bấm **Ceiling fan** → relay CH1 click + đèn kênh sáng; bấm lại → tắt. Tương tự **Night light**.
 
 ### A7. Chỉnh tham số trên CoreIOT (không đụng code)
 
-Chụp `fig11_shared_attrs_before.png` **trước khi sửa**, rồi vào `ss-room-node` → Attributes → **Shared attributes**:
+Chụp `fig11_shared_attrs_before.png` (`ss-room-node` → Attributes → **Shared attributes**) **trước khi sửa** gì:
 
 | Key | Đặt thành | Vì sao |
 |---|---|---|
-| `temp_warm` | nhiệt độ phòng đang đo **+ 1** (vd. đo 29.2 → 30) | Cầm DHT20 khoảng 20 s là vượt → quạt đầu giường |
-| `temp_hot` | nhiệt độ phòng **+ 2** | Cầm thêm khoảng 30 s → relay quạt trần + alarm |
+| `temp_warm` / `temp_hot` | **Không sửa tay.** Ngay trước cảnh 3 bấm nút **Heat scene: limits = now +1 / +2 °C** trên `localhost:5000` | Nút đọc nhiệt độ đang đo rồi đặt ngưỡng = +1 / +2 °C. Cầm DHT20 khoảng 20 s là vượt mức 1 (quạt đầu giường), thêm khoảng 30 s là vượt mức 2 (relay quạt trần + alarm) |
 | `light_night` | giữ **20**, nhưng kiểm tra trước: đèn phòng bình thường phải đo `light` > 40, che tay phải < 20 | Nếu phòng lab tối, `light` lúc thường < 20 thì đèn ngủ tự bật khi có người đi qua |
-| `bathroom_presence_cm` | giữ **50** | Tấm bìa cách siêu âm 20–30 cm = "bà đang trong nhà tắm" |
+| `bathroom_presence_cm` | giữ **50** | Tấm bìa cách siêu âm 20–30 cm = "bà đang trong nhà tắm" (cảnh 0b) |
 
 Kiểm tra `ss-gateway` → Shared attributes (không sửa): `pill_schedule` = `07:00,12:00,19:00`, `pill_window_min` = 30, `bathroom_limit_min` = 20, `wakeup_limit` = `08:00`.
 Chụp `fig12_shared_attrs_demo.png` sau khi sửa.
 
 ### A8. Dọn trước khi quay
 
-```powershell
-python coreiot/clear_alarms.py
-```
-
-Mong đợi: `N active alarm(s) cleared`. Bảng alarm trên dashboard trống.
+Trên `localhost:5000` bấm **Clear all alarms** (hoặc chạy `python coreiot/clear_alarms.py`). Mong đợi: dòng `Sent ✓`, bảng alarm trên dashboard trống.
+Hai nút cảnh kịch bản tự clear alarm. Các cảnh giờ thật (3, 6, 8) thì **bấm Clear all alarms trước mỗi lần quay lại**, vì chỉ alarm *mới* mới gửi Telegram.
 Telegram group: kiểm tra bot đã tắt **privacy mode** (BotFather → `/setprivacy` → Disable, rồi xóa bot khỏi group và thêm lại). Nếu chưa tắt kịp, ở cảnh 4 hỏi bot bằng cách **reply (vuốt trả lời) một tin của bot**.
 
 ### A9. Ảnh tĩnh chụp ngay lúc này (ánh sáng tốt, nền gọn)
@@ -152,7 +157,7 @@ Telegram group: kiểm tra bot đã tắt **privacy mode** (BotFather → `/setp
 | `fig01_hardware_overview.jpg` | Toàn cảnh: mô hình nhà + 3 mạch + laptop |
 | `fig02_wiring_room_node.jpg` | (đã chụp ở A2) |
 | `fig03_wiring_relays.jpg` | (đã chụp ở A3) |
-| `fig05_house_model.jpg` | Mô hình nhà, góc chính diện, thấy LCD, hộp thuốc, quạt, PIR |
+| `fig05_house_model.jpg` | Mô hình nhà, góc chính diện, thấy LCD, quạt, PIR |
 | `fig08_gateway_log.png` | Cửa sổ gateway đang chạy (có dòng `bridge ready` và `espnow tx_ok`) |
 
 ---
@@ -161,11 +166,12 @@ Telegram group: kiểm tra bot đã tắt **privacy mode** (BotFather → `/setp
 
 Câu chuyện: bà sống một mình, con cháu ở xa. Ta xem **2 buổi sáng** (một bình thường, một có chuyện), rồi một **buổi chiều nóng**, người nhà **hỏi thăm từ xa**, **buổi tối**, **nửa đêm bấm SOS**, **mất Internet**, **mất điện**, và **cập nhật phần mềm ban đêm**.
 
-Hai loại cảnh:
-- **Giờ ảo ×120** (1 giây thật = 2 phút ảo): cảnh 1 và 2 (thuốc, dậy muộn, nhà tắm, AI). Đồng hồ ảo hiện ở góc trên `localhost:5000` và header dashboard.
+Ba loại cảnh:
+- **Cảnh kịch bản, giờ ảo ×120** (1 giây thật = 2 phút ảo): cảnh 1 và 2 (thuốc, dậy muộn, nhà tắm, AI). Bấm một nút, **không ai thao tác tay**. Chỉ 3 đầu vào của bà (cử động, nút A, nhà tắm) đến từ kịch bản; đồng hồ, LCD, đèn, AI, alarm, Telegram là thật.
+- **Cảm biến thật, giờ thật**: cảnh 0b chứng minh PIR, remote, siêu âm hoạt động thật.
 - **Giờ thật**: các cảnh còn lại (nóng, đèn ngủ, SOS, điều khiển, mất mạng, OTA) phản ứng ngay.
 
-> **Bố cục khung hình gợi ý cho Như Ý**: camera điện thoại quay mô hình, **thấy được LCD + NeoPixel + servo** trong khung; nếu được, đặt laptop phía sau để thấy màn hình mờ mờ. Telegram thì quay cận màn hình điện thoại 1.
+> **Bố cục khung hình gợi ý cho Như Ý**: camera điện thoại quay mô hình, **thấy được LCD + NeoPixel** trong khung; nếu được, đặt laptop phía sau để thấy màn hình mờ mờ. Telegram thì quay cận màn hình điện thoại 1.
 
 ---
 
@@ -174,51 +180,69 @@ Hai loại cảnh:
 | Bước | Huy / Như Ý làm | Camera |
 |---|---|---|
 | 1 | Như Ý lia chậm từ trái sang phải: mô hình nhà → room-node → actuator (relay) → bridge → laptop | Toàn cảnh, rồi cận từng mạch 2–3 s |
-| 2 | Huy chỉ tay vào từng cảm biến khi lia qua: PIR, siêu âm "cửa nhà tắm", hộp thuốc, LCD | Cận |
+| 2 | Huy chỉ tay vào từng cảm biến khi lia qua: PIR, siêu âm "cửa nhà tắm", LCD, NeoPixel | Cận |
 
 **Narration**: *"Meet Grandma Tu. She lives alone, and her family lives far away. SilverSense watches over her home with simple sensors — no camera, no microphone, nothing she has to wear. A room sensor node talks to the CoreIOT cloud, and a gateway on the laptop runs the schedule, the AI and a local control panel."*
 
 ---
 
-### Cảnh 1. Buổi sáng bình thường (×120, ~60 s thật) → `S01_T09_morning_normal_cam.mp4` + `_scr.mp4`
+### Cảnh 0b. Cảm biến chạy thật (giờ thật, ~40 s) → `S00b_live_sensors_cam.mp4` + `_scr.mp4`
 
-**Chuẩn bị**: Huy **úp cốc giấy lên PIR** (bà đang ngủ). Khánh bật quay màn hình `localhost:5000` (thấy đồng hồ, khung *Today*, khu *Demo*).
+**Quay cảnh này TRƯỚC cảnh 1** (lúc gateway còn ở giờ thật, chưa bấm kịch bản nào). Khánh quay màn hình `localhost:5000`, khung **Recent events** (bên phải khung *Demo*). Như Ý quay tay Huy và cảm biến.
 
-| Giờ ảo | Giây thật sau khi bấm Jump | Ai / làm gì | Phải thấy |
-|---|---|---|---|
-| — | 0 | **Khánh** (`localhost:5000`, khung *Demo (fast-forward time)*): bấm **×120**, rồi bấm nút **05:55** | Đồng hồ nhảy 05:55, nhãn `DEMO ×120`, chạy 2 phút/giây |
-| 06:20 | ~12 s | **Huy** nhấc cốc khỏi PIR, **vẫy tay** 2–3 lần (bà thức dậy) | *Today* → Wake-up `06:20` (xê dịch vài phút là bình thường) |
-| 07:00 | ~32 s | (tự động) | **Servo quay nhả thuốc**, LCD `Uong thuoc / 07:00`, NeoPixel **vàng** |
-| ~07:05 | ~35 s | **Huy** cầm remote, nhắm mắt IR (30 cm–1 m), bấm **A** (bà đã uống thuốc) | NeoPixel **xanh lá**, LCD `Da uong thuoc`; *Today* → 07:00 `taken` |
-| ~07:20 | ~42 s | **Huy** đưa tấm bìa trước siêu âm (20–30 cm), giữ **~7 s** rồi bỏ ra (đi vệ sinh 15 phút) | *Today* → 1 bathroom visit ~14 min, **không có alarm** |
-| ~07:40 | ~50 s | **Khánh** mở tab dashboard: *Daily insight (AI)* | "Normal routine compared with her usual days", điểm AI thấp |
+| Bước | Huy làm | Phải thấy trong *Recent events* (1–3 s sau) |
+|---|---|---|
+| 1 | Vẫy tay trước PIR. PIR mới cắm điện thì đợi đủ 60 s khởi động trước | `movement = true` · nhãn **sensor**. Khung *Grandma's room*: Movement = *someone moving* |
+| 2 | Nhắm remote vào mắt IR (30 cm–1 m), bấm **A** một lần, không giữ | `pill button = 1` · **sensor** |
+| 3 | Đưa tấm bìa trước siêu âm (20–30 cm), giữ 3 s, rồi bỏ ra | `bathroom = true`, rồi `bathroom = false` |
 
-**Không có tin Telegram nào**: đây chính là ý của cảnh này ("ngày bình thường thì im lặng").
-**Narration**: *"A normal morning, played 120 times faster. Grandma gets up around six twenty. At seven, the pill box opens by itself and the screen reminds her. She presses A on the remote to confirm, and the light turns green. A short bathroom visit. The AI on the gateway compares her day with her usual days: everything is normal, so the family is not disturbed."*
-
-📸 `fig14_caregiver_ui_day1.png`: chụp `localhost:5000` lúc ~07:40 (thấy wake-up, pill taken, bathroom).
+Không bấm **C** ở cảnh này (C là SOS, để dành cho cảnh 6).
+Một bước không ăn thì làm lại đúng bước đó, không cần quay lại từ đầu: ở giờ thật không có gì bị trễ.
+**Narration**: *"Every sensor is real. A wave in front of the motion sensor, a button on the remote, someone at the bathroom door: each one shows up at the gateway within a second or two."*
 
 ---
 
-### Cảnh 2. Buổi sáng có chuyện: bà không dậy (×120, ~90 s thật) → `S02_T09_T13_morning_alarm_cam.mp4` + `_scr.mp4` + `S02_T13_telegram_phone.mp4`
+### Cảnh 1. Buổi sáng bình thường (cảnh kịch bản, ~55 s thật) → `S01_T09_morning_normal_cam.mp4` + `_scr.mp4`
 
-**Chuẩn bị**: Huy **úp cốc lại lên PIR** và **giữ nguyên tới bước cuối** (đi ngang qua PIR cũng tính là "bà đã dậy"). Như Ý chuẩn bị quay điện thoại 1 (Telegram group) ở bước có tin nhắn.
+**Chuẩn bị**: Khánh bật quay màn hình `localhost:5000` (thấy đồng hồ, khung vàng kịch bản, khung *Today*). Như Ý quay mô hình (LCD + NeoPixel).
+**Không ai đụng vào cảm biến.** Có đi ngang PIR cũng không sao: trong cảnh kịch bản, sự kiện thật hiện nhãn xám *not used* và không làm sai câu chuyện.
 
-| Giờ ảo | Giây thật | Ai / làm gì | Phải thấy |
+| Giờ ảo | Giây thật | Chuyện gì xảy ra | Phải thấy |
 |---|---|---|---|
-| — | 0 | **Khánh** bấm nút **05:55** (đang ở ~07:40 nên nhảy sang **sáng hôm sau**, ngày mới) | Đồng hồ 05:55; *Today* trống |
-| 06:30 | ~17 s | (không ai làm gì, PIR vẫn bị che) | *Today*: chưa có wake-up |
-| 07:00 | ~32 s | (tự động) | Servo nhả thuốc, LCD `Uong thuoc`, NeoPixel vàng. **Không ai bấm A** |
-| ~07:00–07:15 | ~32–40 s | (tự động) **AI** thấy bà dậy trễ bất thường | Alarm **Routine anomaly (AI)**; Telegram 🧠 *"The AI noticed an unusual routine: Unusually late wake-up (she usually gets up at 06:27 ± 11 min)…"* |
-| 07:30 | ~47 s | (tự động) quá 30 phút chưa uống thuốc | NeoPixel **đỏ**, LCD `Quen uong thuoc`; alarm **Pill missed**; Telegram 💊 |
-| 08:00 | ~62 s | (tự động) luật cố định 08:00 | Alarm **Late wakeup**; Telegram ⏰ *"It is past 08:00 and there is no movement at home yet…"* |
-| ~08:10 | ~67 s | **Huy** nhấc cốc, vẫy tay (bà dậy muộn vì mệt) | *Today* → Wake-up ~08:10 |
-| ~08:20 | ~72 s | **Huy** đưa bìa trước siêu âm, **giữ 15 s** (= 30 phút ảo, quá giới hạn 20 phút) | Sau ~10 s: NeoPixel **đỏ**, alarm **Long bathroom stay** (CRITICAL), Telegram 🚿 *"…She may have fallen. Please call her now."* |
-| ~08:50 | ~87 s | **Huy** bỏ bìa ra (bà ra khỏi nhà tắm) | NeoPixel xanh lá |
-| — | ~90 s | **Khánh** bấm **×1** (**KHÔNG** bấm *Back to real time*: giữ nguyên "hôm nay" là ngày thứ 2 để cảnh 4 hỏi bot) | Nhãn `DEMO ×1`, đồng hồ chạy chậm lại |
+| — | 0 | **Khánh** bấm **▶ A normal morning** | Đồng hồ 05:55, nhãn `DEMO ×120`, **khung vàng** *A normal morning* hiện danh sách bước. LCD `Gio ao 05:55` trong vòng 1–2 s |
+| 06:20 | ~12 s | (kịch bản) bà dậy | *Today* → Woke up **06:20**; bước 1 bị gạch |
+| 07:00 | ~32 s | (thật) đến giờ thuốc | LCD `Uong thuoc / 07:00` + NeoPixel **vàng**, giữ ~10 s thật (gateway gửi lại tin mỗi 4 s). Huy giơ remote bấm A khoảng giây 40 cho đẹp (không bắt buộc) |
+| 07:20 | ~42 s | (kịch bản) bà bấm A | NeoPixel **xanh lá**, LCD `Da uong thuoc`; *Today* → `07:00 ✓` |
+| 07:25–07:37 | ~45–51 s | (kịch bản) nhà tắm 12 phút | *Today* → Bathroom visits `07:25 (12′)`, **không có alarm** |
+| 07:45 | ~55 s | Hết cảnh | Đồng hồ **dừng** ở 07:45, nhãn `DEMO paused`; AI: *Normal routine…* |
+
+**Không có tin Telegram nào**: đây chính là ý của cảnh này ("ngày bình thường thì im lặng").
+**Narration**: *"A normal morning, replayed 120 times faster from a script of Grandma's sensor events; the clock, the screen, the AI and the alerts are all live. She gets up around six twenty. At seven, the screen and the yellow light remind her to take her pills. She confirms with the remote, and the light turns green. A short bathroom visit. The AI compares her day with her usual days: everything is normal, so the family is not disturbed."*
+
+📸 `fig14_caregiver_ui_day1.png`: chụp `localhost:5000` lúc đồng hồ dừng ở 07:45.
+
+---
+
+### Cảnh 2. Buổi sáng có chuyện: bà không dậy (cảnh kịch bản, ~90 s thật) → `S02_T09_T13_morning_alarm_cam.mp4` + `_scr.mp4` + `S02_T13_telegram_phone.mp4`
+
+**Chuẩn bị**: Như Ý cầm điện thoại 1 (Telegram group) sẵn sàng quay. Không ai đụng cảm biến.
+
+| Giờ ảo | Giây thật | Chuyện gì xảy ra | Phải thấy |
+|---|---|---|---|
+| — | 0 | **Khánh** bấm **▶ Grandma does not get up** (nút tự clear alarm cũ, nhảy sang **05:55 sáng hôm sau**) | Đồng hồ 05:55; *Today* trống; khung vàng *Grandma does not get up* |
+| 07:00 | ~32 s | (thật) đến giờ thuốc, không ai bấm A | LCD `Uong thuoc`, NeoPixel vàng |
+| ~07:01–07:20 | ~33–43 s | (thật) **AI** thấy bà dậy trễ bất thường | Alarm **Routine anomaly (AI)**; Telegram 🧠 *"…Unusually late wake-up (she usually gets up at 06:27 ± 11 min)…"* |
+| ~07:31 | ~48 s | (thật) quá 30 phút chưa uống thuốc | NeoPixel **đỏ**, LCD `Quen uong thuoc`; alarm **Pill missed**; Telegram 💊 |
+| ~08:01 | ~63 s | (thật) luật cố định 08:00 | Alarm **Late wakeup**; Telegram ⏰ |
+| 08:10 | ~68 s | (kịch bản) bà dậy muộn | *Today* → Woke up **08:10** |
+| 08:15 | ~70 s | (kịch bản) vào nhà tắm | *Bathroom*: `occupied (… min)`, số phút tăng dần |
+| ~08:36 | ~81 s | (thật) quá giới hạn 20 phút | NeoPixel **đỏ**, alarm **Long bathroom stay** (CRITICAL), Telegram 🚿 *"…She may have fallen. Please call her now."* |
+| 08:45 | ~85 s | (kịch bản) ra khỏi nhà tắm | NeoPixel xanh lá; Bathroom visits `08:15 (30′)` |
+| 08:50 | ~88 s | Hết cảnh | Đồng hồ **dừng** ở 08:50 (`DEMO paused`). "Hôm nay" giữ nguyên là ngày thứ 2 cho cảnh 4 hỏi bot |
 
 **Như Ý**: từ giây ~30, quay cận **điện thoại 1** nhận 4 tin Telegram liên tiếp (🧠 → 💊 → ⏰ → 🚿).
-**Khánh**: cuối cảnh, cuộn dashboard xuống bảng **Alarms** cho thấy 4 alarm; mở *Daily insight (AI)* thấy `late_wakeup` và điểm z > 3.
+**Khánh**: sau khi dừng, mở dashboard, cuộn xuống bảng **Alarms** cho thấy 4 alarm; mở *Daily insight (AI)* thấy `late_wakeup`.
+**Không bấm** *Back to real time* hay nút nhảy giờ cho tới cảnh 11 (bấm thì ngày 2 mất, bot ở cảnh 4 không còn gì để kể).
 
 **Narration**: *"Next morning, something is wrong. No movement at all. At seven the pills come out, but nobody takes them. The AI notices first: Grandma usually gets up at about six thirty, so a quiet seven o'clock is already unusual, and the family gets a message. Half an hour later the pills are marked as missed. At eight the fixed wake-up rule fires too. Grandma finally gets up, but then stays in the bathroom too long, a possible fall, and the family is told to call her right away."*
 
@@ -228,7 +252,10 @@ Hai loại cảnh:
 
 ### Cảnh 3. Buổi chiều nóng (giờ thật, ~70 s) → `S03_T12_T15_heat_cam.mp4` + `_scr.mp4`
 
-**Chuẩn bị**: Khánh mở dashboard, thấy thẻ **Temperature** và công tắc **Ceiling fan · relay 1** trong cùng màn hình. Như Ý quay khung thấy **DHT20, quạt mini và relay CH1**.
+**Chuẩn bị**:
+- Khánh trên `localhost:5000` bấm **Clear all alarms**, rồi **Heat scene: limits = now +1 / +2 °C**. Dòng dưới nút báo ngưỡng vừa đặt, ví dụ `temp_warm 29.4, temp_hot 30.4`. DHT20 phải đang ở nhiệt độ phòng (không ai vừa cầm).
+- Khánh mở dashboard (chỉ tab này), thấy thẻ **Temperature** và công tắc **Ceiling fan · relay 1** trong cùng màn hình.
+- Như Ý quay khung thấy **DHT20, quạt mini và relay CH1**.
 
 | Bước | Ai / làm gì | Phải thấy |
 |---|---|---|
@@ -247,6 +274,7 @@ Không cần đứng chờ bước 4: **làm tiếp cảnh 4**, khi tin ✅ tớ
 ### Cảnh 4. Người nhà hỏi thăm từ xa (giờ thật, ~80 s) → `S04_T11_N01_family_phone.mp4` + `S04_T11_lcd_cam.mp4`
 
 Quay **màn hình điện thoại 1** (dùng tính năng quay màn hình của điện thoại) hoặc Như Ý quay cận.
+Trước bước 1 **đóng tab dashboard trên laptop** (chỉ một dashboard mở một lúc, xem A6). Quay xong bước 1 thì đóng public link trên điện thoại, rồi mới mở lại dashboard trên laptop cho bước 5–7.
 
 | Bước | Ai / làm gì | Phải thấy |
 |---|---|---|
@@ -268,9 +296,11 @@ Quay **màn hình điện thoại 1** (dùng tính năng quay màn hình của �
 
 | Bước | Ai / làm gì | Phải thấy |
 |---|---|---|
-| 1 | **Huy** lấy tay che kín cảm biến ánh sáng (trời tối) | Thẻ Light trên dashboard < 20 |
-| 2 | Tay kia vẫy trước PIR (bà đi lại trong đêm) | Relay **CH2 click** + đèn kênh sáng (đèn ngủ bật); công tắc *Night light* trên dashboard bật |
-| 3 | Bỏ tay che ánh sáng (trời sáng), vẫy tay lần nữa | CH2 tắt |
+| 1 | **Huy** lấy tay che kín cảm biến ánh sáng (trời tối) và **giữ nguyên ít nhất 12 s** (room-node gửi `light` 10 s một lần) | `localhost:5000` → Light level < 20 % |
+| 2 | Tay kia vẫy trước PIR (bà đi lại trong đêm) | Relay **CH2 click** + đèn kênh sáng (đèn ngủ bật) trong vòng ~2 s. Nếu PIR đang báo *someone moving* sẵn thì đèn bật ngay ở lần gửi `light` kế tiếp, không cần vẫy |
+| 3 | Bỏ tay che ánh sáng (trời sáng) | Trong vòng ~10 s (lần gửi `light` kế tiếp): CH2 tắt |
+
+Lần thử đầu không ăn thì xem `localhost:5000`: Light level có thật sự < 20 không. Phòng lab quá sáng, che tay không xuống dưới 20 thì úp cốc giấy lên cảm biến ánh sáng.
 
 **Narration**: *"At night, when it is dark and Grandma gets up, the night light turns on by itself, so she does not have to search for a switch."*
 
@@ -377,6 +407,7 @@ Như Ý quay lại toàn cảnh mô hình, NeoPixel xanh lá. Khánh bấm **Bac
 | ✓ | File | Cảnh | Mã điểm | Dài (thô) |
 |---|---|---|---|---|
 | ☐ | `S00_intro_cam.mp4` | 0 | — | 40 s |
+| ☐ | `S00b_live_sensors_cam.mp4` / `_scr.mp4` | 0b | (T11, T08) | 40 s |
 | ☐ | `S01_T09_morning_normal_cam.mp4` / `_scr.mp4` | 1 | T09, T10, T08 | 60 s |
 | ☐ | `S02_T09_T13_morning_alarm_cam.mp4` / `_scr.mp4` | 2 | T09, T13, T12, T08 | 90 s |
 | ☐ | `S02_T13_telegram_phone.mp4` | 2 | T13 | 60 s |
@@ -394,7 +425,7 @@ Như Ý quay lại toàn cảnh mô hình, NeoPixel xanh lá. Khánh bấm **Bac
 | ☐ | `S10_under_the_hood_scr.mp4` | 10 | T15, T06, T08, T09, CI | 90 s |
 | ☐ | `S11_outro_cam.mp4` | 11 | — | 20 s |
 
-Ngân sách sau khi cắt: 0 (0:30) · 1 (0:50) · 2 (1:30) · 3 (0:50) · 4 (1:00) · 5 (0:20) · 6 (0:30) · 7 (0:50) · 8 (0:25) · 9 (0:45) · 10 (1:20) · 11 (0:15) ≈ **9 phút**.
+Ngân sách sau khi cắt: 0 (0:30) · 0b (0:25) · 1 (0:50) · 2 (1:30) · 3 (0:50) · 4 (1:00) · 5 (0:20) · 6 (0:30) · 7 (0:50) · 8 (0:25) · 9 (0:45) · 10 (1:20) · 11 (0:15) ≈ **9,5 phút** (dài quá thì cắt bớt cảnh 10).
 Cảnh dài (chờ offline, chờ OTA) thì tua nhanh ×4–×8 và ghi chữ "fast-forwarded" lên hình.
 
 ## PHẦN D. Ảnh cho báo cáo (đặt đúng tên, bỏ vào `figures/`)
@@ -432,17 +463,20 @@ Chụp màn hình laptop: `Win + Shift + S` → chọn vùng → dán vào Paint
 
 ## PHẦN E. Làm lại một cảnh, dọn dẹp, lỗi hay gặp
 
-**Làm lại cảnh 1–2 (giờ ảo)**: bấm nút **05:55** lần nữa là sang một "ngày mới" (giờ ảo chỉ đi tới). Trước đó chạy `python coreiot/clear_alarms.py`, nếu không thì alarm cũ vẫn active và **không có tin Telegram mới** (chỉ alarm *mới* mới gửi tin).
-**Làm lại từ đầu sạch sẽ**: `Ctrl+C` gateway → `python coreiot/clear_alarms.py` → `python gateway/main.py` (trạng thái demo nằm trong RAM, khởi động lại là về giờ thật).
+**Làm lại cảnh 1 hoặc 2**: bấm lại đúng nút **▶** của cảnh đó. Nút tự clear alarm cũ và chạy trên một ngày mới, kết quả giống hệt lần trước. Làm lại cảnh 2 thì **không cần** quay lại cảnh 1.
+**Làm lại cảnh 3, 6, 8 (giờ thật)**: bấm **Clear all alarms** trước, nếu không thì alarm cũ vẫn active và **không có tin Telegram mới** (chỉ alarm *mới* mới gửi tin).
+**Làm lại từ đầu sạch sẽ**: `Ctrl+C` gateway → `python gateway/main.py` → bấm **Clear all alarms** (trạng thái demo nằm trong RAM, khởi động lại là về giờ thật). Khởi động lại sau cảnh 2 thì cảnh 4 hỏi bot không còn "ngày 2": bấm lại **▶ Grandma does not get up** trước cảnh 4.
 **Clear alarm bằng tay** trên dashboard có thể không gửi tin Telegram: đó là bình thường.
 
 | Triệu chứng | Xử lý |
 |---|---|
 | room-node không lên CoreIOT | Hotspot 2.4 GHz + WPA2; tắt mọi room sim |
 | Log gateway "connected" lặp liên tục | Có 2 chương trình cùng token (sim hoặc 2 gateway) |
-| Servo/LCD không phản ứng khi tới 07:00 | Gateway có chạy không? Đồng hồ `localhost:5000` có nhãn `DEMO ×120` không? |
-| Tới 07:00 mà Wake-up đã có giờ | PIR bị lộ hoặc có người đi ngang → làm lại cảnh 2 (nút 05:55 + clear alarms), che PIR kỹ hơn |
-| Bấm remote không ăn | Nhắm thẳng mắt IR, 30 cm–1 m, pin remote |
+| LCD không đổi khi tới 07:00 | room-node có online không (Light level trên `localhost:5000` có số)? Log gateway có dòng `RPC dispensePill failed` không? |
+| LCD lệch giờ so với `localhost:5000` | Gateway gửi lại giờ mỗi 10 s: chờ tối đa 10 s là khớp (lệch 1–2 phút ảo ở ×120 là do độ trễ mạng, bình thường) |
+| Không có nút ▶ A normal morning | Máy chạy gateway chưa `git pull` bản mới: `Ctrl+C`, `git pull`, chạy lại |
+| Cảnh 0b: vẫy tay mà không có `movement = true` | PIR vừa cắm điện thì chờ đủ 60 s; PIR đang kẹt *someone moving* (có người ấm đứng gần) thì mọi người lùi ra 2 m, chờ nó về *quiet* rồi vẫy lại |
+| Bấm remote không ăn | Nhắm thẳng mắt IR, 30 cm–1 m, bấm **nhả nhanh** (giữ lâu bị coi là lặp, bị bỏ qua), tránh đèn chiếu thẳng vào mắt IR, kiểm tra pin |
 | Đèn ngủ tự bật khi không che | Phòng lab tối: `light` lúc thường < 20 → hạ `light_night` xuống (vd. 10) |
 | Nóng mà quạt trần không bật | `temp_hot` đặt quá cao; xem thẻ Temperature |
 | Công tắc dashboard báo timeout | Gateway chưa chạy hoặc `TRANSPORT` sai COM |
@@ -451,9 +485,20 @@ Chụp màn hình laptop: `Win + Shift + S` → chọn vùng → dán vào Paint
 | OTA không chạy khi gán gói | room-node có online không; Serial báo gì; rút cắm lại room-node (nó kiểm tra gói lúc kết nối) |
 | Bot không trả lời trong group | Tắt privacy mode (A8) hoặc reply vào một tin của bot |
 
-**Sau khi quay xong**:
-1. `temp_warm` / `temp_hot` về **30 / 33** (📸 không cần).
-2. `python coreiot/clear_alarms.py`.
+## PHẦN F. Khai báo cảnh kịch bản (bắt buộc, để trung thực)
+
+**Chữ trên video** (Như Ý chèn ở góc dưới cảnh 1 và 2, suốt cảnh):
+> *Demo mode: virtual clock ×120. Grandma's sensor events are replayed from a script; the clock, screen, AI, alarms and Telegram are live.*
+
+**Đoạn cho báo cáo** (Ch.4, mục demo/testing; Như Ý dán và sửa câu chữ nếu cần):
+> *Time-based features (pill reminders, late wake-up, long bathroom stays, the AI routine check) depend on hours of a day, which cannot be shown in real time in a short video. The gateway therefore has a demo mode with a virtual clock (up to ×120). For the two morning scenes we additionally used scripted scenarios: the three inputs that would come from Grandma (motion, the pill-taken button and bathroom occupancy) are replayed at fixed virtual times and enter the scheduler exactly where real room-node events enter. Everything downstream (scheduler, pill dispenser, LCD, status light, anomaly detection, rule chains, alarms and Telegram notifications) ran live. The real sensors are demonstrated separately in real time (scene 0b), and the caregiver page shows on screen whenever a scene is scripted. We chose this after our first filming session, where a single missed sensor event at ×120 invalidated a whole take.*
+
+---
+
+## PHẦN G. Sau khi quay xong
+
+1. Bấm **Limits back to 30 / 33 °C** và **Back to real time** trên `localhost:5000`.
+2. Bấm **Clear all alarms**.
 3. Upload mọi clip + ảnh lên Drive, báo Như Ý.
 4. Điền số đo vào [demo-day.md §6](demo-day.md#6-số-đo-cho-ch4-ghi-tay-vào-bảng).
 5. Trả thiết bị, kiểm lại đủ món theo A1.

@@ -4,6 +4,8 @@
   GET  /api/status     room values, fan/light state, virtual time, today's routine
   POST /api/actuator   {"method": "setCeilingFan" | "setNightLight", "on": true}  -> local link, no Internet needed
   POST /api/demo       {"action": "speed", "value": 120} | {"action": "jump", "value": "06:55"} | {"action": "real"}
+                       | {"action": "scenario", "value": "normal_morning"} | {"action": "stop_scenario"}
+                       | {"action": "clear_alarms"} | {"action": "heat"} | {"action": "heat_reset"}
 """
 import logging
 import threading
@@ -63,11 +65,38 @@ def create_app(gateway, service, room) -> Flask:
                 result = service.on_rpc("demoJump", {"hhmm": str(value)})
             elif action == "real":
                 result = service.on_rpc("demoReal", {})
+            elif action == "scenario":
+                result = service.play_scenario(str(value))
+                if "error" in result:
+                    return jsonify(result), 400
+            elif action == "stop_scenario":
+                result = service.stop_scenario()
+            elif action == "clear_alarms":
+                cleared = service.clear_alarms()
+                if cleared is None:
+                    return jsonify(error="CoreIOT unreachable"), 502
+                result = {"alarms_cleared": cleared}
+            elif action in ("heat", "heat_reset"):
+                result = heat_thresholds(action == "heat")
             else:
                 return jsonify(error="unknown action"), 400
-        except (TypeError, ValueError) as e:                # "abc" as speed, "25:99" as time...
+        except (TypeError, ValueError, LookupError) as e:   # "abc" as speed, "25:99" as time, no temperature...
             return jsonify(error=f"bad value: {e}"), 400
+        except OSError as e:                                # requests errors (CoreIOT unreachable) are OSErrors
+            return jsonify(error=f"CoreIOT unreachable ({type(e).__name__})"), 502
         return jsonify(result)
+
+    def heat_thresholds(for_demo: bool) -> dict:
+        """Heat scene: temp_warm / temp_hot = room temperature now + 1 / + 2 C, so holding the DHT20 in
+        a hand crosses them within a minute. heat_reset puts the normal values (30 / 33) back."""
+        if for_demo:
+            temperature = room.latest(["temperature"])["temperature"]
+            values = {"temp_warm": round(temperature + 1, 1), "temp_hot": round(temperature + 2, 1)}
+        else:
+            values = {"temp_warm": 30, "temp_hot": 33}
+        room.set_shared(values)
+        log.info("heat thresholds -> %s", values)
+        return values
 
     return app
 

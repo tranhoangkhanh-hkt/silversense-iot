@@ -32,6 +32,11 @@ class VirtualClock:
         self._rebase(self.now())
         self.scale = scale
 
+    def pause_at(self, vts: float):
+        """Stop the virtual clock at vts (end of a scripted scenario). set_scale() starts it again."""
+        self._rebase(vts)
+        self.scale = 0.0
+
     def jump(self, hhmm: str) -> float:
         """Jump FORWARD to the next HH:MM (today if still ahead, otherwise tomorrow). Returns the new time."""
         now = datetime.fromtimestamp(self.now())

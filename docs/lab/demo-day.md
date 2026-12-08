@@ -81,21 +81,17 @@ Quay xong thì trả `temp_warm`/`temp_hot` về 30/33.
 
 📸 Kèm ảnh chụp: toàn bộ mô hình + dây, rule chain, danh sách alarm, tin Telegram, trang web SoftAP, log gateway.
 
-## 5. Kịch bản "một ngày của bà" (một lần quay, ×120: 1 s thật = 2 phút ảo)
+## 5. Hai buổi sáng giờ ảo: dùng **cảnh kịch bản** (scripted scene), không diễn tay
 
-Trên `localhost:5000` (demo panel) hoặc `python gateway/demo.py`:
+Lab 07/12 cho thấy diễn tay ở ×120 không quay được: PIR kẹt `true`, remote bấm trượt một lần là cả cảnh sai.
+Từ 08/12 hai buổi sáng chạy bằng nút trên `localhost:5000` → khung *Demo*:
 
-1. **Che kín PIR** (bìa hoặc úp tay), chọn tốc độ **×120**, nhảy tới **05:55**.
-2. Khoảng **07:00 ảo** (~30 s thật):
-   - servo nhả thuốc, LCD "Uong thuoc", NeoPixel vàng → bấm nút **A** trên remote → NeoPixel xanh (đã uống).
-   - **AI** báo `late_wakeup` → alarm *Routine anomaly (AI)* + Telegram (**AI báo sớm hơn luật cố định**).
-3. **08:00 ảo**: luật cố định *Late wakeup* kêu → mở PIR ra, vẫy tay (bà đã dậy).
-4. Đưa tay trước siêu âm < 50 cm và giữ **khoảng 15 s** (20 phút ảo) → *Long bathroom stay* (CRITICAL) + Telegram. Bỏ tay ra.
-5. Nhảy tới **11:58** → 12:00 nhắc thuốc, **không bấm A** → khoảng 12:30 ảo (15 s thật): *Pill missed* + Telegram.
-6. Hỏi bot Telegram (clip N01).
-7. Bấm **giờ thật (×1)** để kết thúc demo.
+- **▶ A normal morning**: bà dậy 06:20, 07:00 LCD `Uong thuoc` + đèn vàng (~10 s thật), 07:20 bấm A → xanh, nhà tắm 07:25–07:37, dừng ở 07:45. Không có Telegram.
+- **▶ Grandma does not get up**: AI báo (~07:01–07:20) → *Pill missed* (~07:31) → *Late wakeup* (~08:01) → dậy 08:10 → nhà tắm 08:15–08:45 → *Long bathroom stay* (~08:36).
 
-Nhảy giờ chỉ đi **tới**, không lùi; làm lại từ đầu thì khởi động lại gateway (trạng thái demo chỉ nằm trong RAM).
+Mỗi nút tự **clear alarm cũ**, nhảy tới **05:55 của một ngày mới**, chạy ×120, và **dừng đồng hồ** ở cuối cảnh.
+Chỉ 3 đầu vào (PIR, remote, siêu âm) là kịch bản; mọi thứ phía sau đều thật. Chi tiết và cách quay: [demo-script.md](demo-script.md) cảnh 1–2.
+Muốn tự điều khiển như cũ thì vẫn còn các nút ×1/×60/×120, nhảy giờ, và lệnh `python gateway/demo.py`.
 
 ## 6. Số đo cho Ch.4 (ghi tay vào bảng)
 
