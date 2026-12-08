@@ -1,0 +1,137 @@
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{APPENDIX}
+\chapter*{APPENDIX}
+\setcounter{section}{0}
+\renewcommand{\thesection}{\Alph{section}}
+\setcounter{table}{0}
+\renewcommand{\thetable}{\Alph{section}.\arabic{table}}
+
+\section{Interface Contract}
+\label{app:contract}
+
+The team agreed on this contract (\code{docs/contracts.md}) before writing any code. Every key, method name and packet format below must match exactly, including letter case. A change was made in the contract file first and announced to the group, then in the code.
+
+\subsection*{Devices and MQTT topics}
+
+{\tablefont
+\begin{tabularx}{\linewidth}{|P{3.4cm}|P{2.4cm}|L|}
+\hline
+\thc{Device} & \thc{Profile} & \thc{Connection} \\ \hline
+\code{ss-room-node} & \code{ss-room} & MQTT directly to CoreIOT, own token \\ \hline
+\code{ss-gateway} & \code{ss-gateway} & MQTT, own token, \emph{Is gateway} ticked \\ \hline
+\code{ss-actuator-node} & \code{ss-actuator} & Child of \code{ss-gateway}; created by the gateway with \code{v1/gateway/connect} \code{{"device":"ss-actuator-node","type":"ss-actuator"}} \\ \hline
+\end{tabularx}}
+
+Device topics: \code{v1/devices/me/telemetry}, \code{v1/devices/me/attributes}, RPC requests on \code{v1/devices/me/rpc/request/{id}} with a reply required on \code{v1/devices/me/rpc/response/{id}}. Gateway topics: \code{v1/gateway/connect}, \code{v1/gateway/telemetry}, \code{v1/gateway/attributes}, \code{v1/gateway/rpc}.
+
+\subsection*{Room node (\code{ss-room-node})}
+
+Environment readings are sent every 10~s; keys marked $\ast$ are also sent as soon as they change. At boot the firmware sends \code{{"motion":false,"bathroom_occupied":false,"bedside_fan":0}} once so that every key exists on the server.
+
+{\tablefont
+\begin{longtable}{|P{3.6cm}|P{2.4cm}|P{9.1cm}|}
+\caption{Room node telemetry}\label{tab:app-room-tel}\\
+\hline
+\thc{Key} & \thc{Type} & \thc{Meaning} \\ \hline
+\endfirsthead
+\hline
+\thc{Key} & \thc{Type} & \thc{Meaning} \\ \hline
+\endhead
+\code{temperature} & float, \si{\celsius} & DHT20, filtered \\ \hline
+\code{humidity} & float, \% & DHT20 \\ \hline
+\code{light} & int 0--100 & Brightness in percent (100 = brightest) \\ \hline
+\code{motion} $\ast$ & bool & PIR \\ \hline
+\code{distance_cm} & float & Ultrasonic distance, filtered \\ \hline
+\code{bathroom_occupied} $\ast$ & bool & \code{distance_cm < bathroom_presence_cm} \\ \hline
+\code{bedside_fan} $\ast$ & int 0--100 & Mini fan speed \\ \hline
+\code{pill_taken} $\ast$ & int \code{1} & Event: pill confirmed on the remote \\ \hline
+\code{sos} $\ast$ & int \code{1} & Event: SOS pressed \\ \hline
+\code{current_fw_title}, \code{current_fw_version}, \code{fw_state} & string & Sent by the ThingsBoard SDK during OTA \\ \hline
+\end{longtable}}
+
+Shared attributes: \code{temp_warm} (30), \code{temp_hot} (33), \code{light_night} (20), read by the rule chain; \code{bathroom_presence_cm} (50), read by the firmware.
+
+{\tablefont
+\begin{longtable}{|P{2.6cm}|P{4.2cm}|P{5.5cm}|P{2.3cm}|}
+\caption{Room node RPC methods}\label{tab:app-room-rpc}\\
+\hline
+\thc{Method} & \thc{Params} & \thc{Action} & \thc{Reply} \\ \hline
+\endfirsthead
+\hline
+\thc{Method} & \thc{Params} & \thc{Action} & \thc{Reply} \\ \hline
+\endhead
+\code{dispensePill} & \code{{}} & Servo turns, LCD shows the reminder, LED turns yellow & \code{{"ok":true}} \\ \hline
+\code{showMessage} & \code{{"l1":"..","l2":".."}} & Two LCD lines, at most 16 ASCII characters each & \code{{"ok":true}} \\ \hline
+\code{setStatus} & \code{{"color":"green"}} (also yellow, red, blue) & NeoPixel colour & \code{{"ok":true}} \\ \hline
+\code{setBedsideFan} & \code{{"speed":0..100}} or a bare number & Mini fan PWM & \code{{"speed":N}} \\ \hline
+\code{setClock} & \code{{"epoch":..,"scale":120}} & Stores the virtual time for the LCD clock & \code{{"ok":true}} \\ \hline
+\end{longtable}}
+
+NeoPixel colours: green = normal, yellow = pill due, red = alarm or SOS, blue = OTA in progress.
+
+\subsection*{Gateway (\code{ss-gateway})}
+
+All values are computed on the gateway in virtual time; since 8 Dec every message also carries \code{virtual_time}.
+
+{\tablefont
+\begin{longtable}{|P{3.6cm}|P{2.4cm}|P{9.1cm}|}
+\caption{Gateway telemetry}\label{tab:app-gw-tel}\\
+\hline
+\thc{Key} & \thc{Type} & \thc{Meaning} \\ \hline
+\endfirsthead
+\hline
+\thc{Key} & \thc{Type} & \thc{Meaning} \\ \hline
+\endhead
+\code{virtual_time} & \code{"HH:MM"} & Current virtual time \\ \hline
+\code{pill_missed}, \code{pill_dose} & int \code{1}, \code{"07:00"} & Missed dose event and which dose \\ \hline
+\code{bathroom_duration_s} & int & Length of the last bathroom visit \\ \hline
+\code{bathroom_alert} & int \code{1} & Stay longer than \code{bathroom_limit_min} \\ \hline
+\code{wakeup_time} & \code{"06:32"} & First motion after 04:00 \\ \hline
+\code{late_wakeup} & int \code{1} & No motion by \code{wakeup_limit} (fixed rule) \\ \hline
+\code{activity_level} & int & Motion events in the last virtual hour \\ \hline
+\code{anomaly_score} & float & Largest z-score of the AI checks, every 10~s \\ \hline
+\code{anomaly_type}, \code{anomaly_info} & string & \code{late_wakeup}, \code{low_activity}, \code{long_bathroom} or \code{none}, with a readable reason; sent on change \\ \hline
+\code{daily_summary} & string & Plain-text summary of the day, every virtual hour \\ \hline
+\end{longtable}}
+
+Shared attributes: \code{demo_mode}, \code{time_scale} (1, 60 or 120), \code{pill_schedule} (\code{"07:00,12:00,19:00"}), \code{pill_window_min} (30), \code{bathroom_limit_min} (20), \code{wakeup_limit} (\code{"08:00"}).
+
+RPC methods: \code{demoJump {"hhmm":"05:55"}} jumps forward to the next HH:MM; \code{setTimeScale {"scale":120}}; \code{demoReal {}} returns to real time; \code{loadScenario {"name":"normal_morning"}} (or \code{"grandma_not_up"}) plays a scripted morning. The reply is \code{{"virtual_time":"HH:MM","scale":N}}.
+
+\subsection*{Actuator node (\code{ss-actuator-node})}
+
+{\tablefont
+\begin{tabularx}{\linewidth}{|P{2.6cm}|P{3.4cm}|L|P{3.6cm}|}
+\hline
+\thc{Method} & \thc{Params} & \thc{Action} & \thc{Reply} \\ \hline
+\code{setCeilingFan} & \code{{"on":true}} or bare \code{true} & Relay CH1 & \code{{"ceiling_fan":true}} \\ \hline
+\code{setNightLight} & \code{{"on":true}} or bare \code{true} & Relay CH2 & \code{{"night_light":true}} \\ \hline
+\code{getState} & \code{{}} & -- & both states \\ \hline
+any other & -- & ignored & \code{{"error":"unknown method .."}} \\ \hline
+\end{tabularx}}
+
+Telemetry \code{ceiling_fan}, \code{night_light} (bool) is sent at boot, on every relay change and every 30~s as a heartbeat; \code{button} (1--4) is sent when a board button is pressed.
+
+\subsection*{Serial link and ESP-NOW}
+
+115200 baud, one JSON object per line, at most 200 bytes. The same lines travel over USB from the bridge, or directly from the actuator in the fallback set-up.
+\begin{lstlisting}[language=json]
+{"dev":"actuator","type":"telemetry","data":{"ceiling_fan":true,"night_light":false}}
+{"dev":"actuator","type":"rpc_resp","id":12,"data":{"ceiling_fan":true}}
+{"dev":"bridge","type":"log","msg":"espnow tx_ok=120 tx_fail=2"}
+{"dev":"actuator","type":"rpc","id":12,"method":"setCeilingFan","params":{"on":true}}
+\end{lstlisting}
+The ESP-NOW payload is the same JSON line without the newline. Both boards use Wi-Fi channel 1 and send unicast to the MAC address of the other side. A frame without a MAC-layer acknowledgement is sent again up to three times, 50~ms apart.
+
+\section{Declaration of AI Tool Use}
+\label{app:ai}
+
+We used AI tools in this project and declare them here, as the course requires.
+
+\begin{itemize}
+  \item \textbf{Claude (Anthropic), through Claude Code.} Used as a programming assistant and tutor. It explained hardware and protocol topics that were new to us, drafted parts of the gateway, the simulators, the CoreIOT setup scripts, the unit tests and the lab checklists, and helped us debug from logs. It also helped draft and edit the text of this report. Every piece of code was run and tested by us, at home with the simulators and then on the real boards in the lab; the measurements, screenshots and video come from our own runs. Each member has read the parts they are responsible for and can explain them.
+  \item \textbf{Google Gemini (free API tier).} Part of the product, not of the writing: the Telegram assistant (Section~\ref{sec:llm}) sends Gemini an anonymous summary of the day and returns its answer.
+\end{itemize}
+
+AI did not produce any of the measured results. The training data of the anomaly model is synthetic and generated by our own script (Section~\ref{sub:ai-data}).

@@ -1,0 +1,146 @@
+% preamble.tex — page layout and styles copied from IoTReport_Template.docx
+% A4, margins 2.5 cm left / 2 cm top-right-bottom, Times New Roman 13 pt,
+% headings in the template's teal colours, teal table headers, "Page N" footer.
+% Compile with XeLaTeX:  latexmk -xelatex main.tex
+
+\usepackage[fontsize=13pt]{scrextend}
+\usepackage[a4paper,top=2cm,bottom=2cm,left=2.5cm,right=2cm,headsep=0.6cm,footskip=1cm,includehead=false]{geometry}
+
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\setmonofont{Consolas}[Scale=0.85]
+\usepackage{polyglossia}
+\setdefaultlanguage{english}
+
+\usepackage{microtype}
+\usepackage{setspace}
+\setstretch{1.15}
+\setlength{\parskip}{0.45em}
+\setlength{\parindent}{0pt}
+
+% ---------------------------------------------------------------- colours (from the template)
+\usepackage[table]{xcolor}
+\definecolor{ssDark}{HTML}{064E5B}    % Heading 1, cover title
+\definecolor{ssTeal}{HTML}{038192}    % Heading 2, table header fill
+\definecolor{ssPale}{HTML}{E6F4F5}    % table group rows
+\definecolor{ssPaler}{HTML}{EEF7F8}
+\definecolor{ssGray}{HTML}{666666}
+\definecolor{ssRule}{HTML}{9FC6CC}
+\definecolor{ssCode}{HTML}{F2F2F2}
+\definecolor{ssRed}{HTML}{C0504D}
+
+% ---------------------------------------------------------------- headings
+\usepackage{titlesec}
+\titleformat{\chapter}[block]{\color{ssDark}\bfseries\fontsize{16}{20}\selectfont}{CHAPTER \thechapter.}{0.4em}{\MakeUppercase}
+\titlespacing*{\chapter}{0pt}{0pt}{14pt}
+\titleformat{\section}{\color{ssTeal}\bfseries\fontsize{14}{17}\selectfont}{\thesection.}{0.4em}{}
+\titlespacing*{\section}{0pt}{12pt}{6pt}
+\titleformat{\subsection}{\color{ssDark}\bfseries\itshape\fontsize{13}{16}\selectfont}{\thesubsection.}{0.4em}{}
+\titlespacing*{\subsection}{0pt}{9pt}{4pt}
+\setcounter{secnumdepth}{2}
+\setcounter{tocdepth}{2}
+
+% unnumbered front-matter headings ("SUBMISSION INFORMATION", ...) that still appear in the TOC
+\newcommand{\frontheading}[1]{%
+  \phantomsection\addcontentsline{toc}{chapter}{#1}%
+  {\color{ssDark}\bfseries\fontsize{16}{20}\selectfont #1\par}\vspace{8pt}}
+
+% ---------------------------------------------------------------- table of contents
+\usepackage{tocloft}
+\renewcommand{\cfttoctitlefont}{\color{ssDark}\bfseries\fontsize{16}{20}\selectfont}
+\addto\captionsenglish{\renewcommand{\contentsname}{TABLE OF CONTENTS}}
+\renewcommand{\cftchapfont}{\normalfont}
+\renewcommand{\cftchappagefont}{\normalfont}
+\renewcommand{\cftchapleader}{\cftdotfill{\cftdotsep}}
+\renewcommand{\cftchappresnum}{CHAPTER }
+\renewcommand{\cftchapaftersnum}{.}
+\setlength{\cftchapnumwidth}{6.6em}
+\renewcommand{\cftsecaftersnum}{.}
+\renewcommand{\cftsubsecaftersnum}{.}
+\setlength{\cftbeforechapskip}{3pt}
+\setlength{\cftbeforetoctitleskip}{0pt}
+\setlength{\cftaftertoctitleskip}{10pt}
+
+% ---------------------------------------------------------------- header and footer
+\usepackage{fancyhdr}
+\setlength{\headheight}{15.5pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\color{ssGray}\fontsize{10}{12}\selectfont Ho Chi Minh City University of Technology -- VNU-HCM}
+\fancyhead[R]{\color{ssGray}\fontsize{10}{12}\selectfont IoT Course Project Report -- Group \GroupCode}
+\fancyfoot[C]{\color{ssGray}\fontsize{10}{12}\selectfont Page \thepage}
+\renewcommand{\headrule}{\color{ssTeal}\hrule height 0.6pt\vspace{-0.6pt}}
+\fancypagestyle{plain}{}   % chapter openings keep the header too, as in the template
+
+% ---------------------------------------------------------------- tables
+\usepackage{array,tabularx,longtable,multirow,booktabs,makecell}
+\arrayrulecolor{ssRule}
+\renewcommand{\arraystretch}{1.25}
+\newcolumntype{C}{>{\centering\arraybackslash}X}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Q}[1]{>{\centering\arraybackslash}p{#1}}
+% teal header cell / group row, as in the template
+\newcommand{\thc}[1]{\cellcolor{ssTeal}\textcolor{white}{\bfseries #1}}
+\newcommand{\grouprow}[2]{\multicolumn{#1}{|l|}{\cellcolor{ssPale}\textcolor{ssDark}{\bfseries #2}}}
+\newcommand{\tablefont}{\fontsize{11}{13.5}\selectfont}
+
+% ---------------------------------------------------------------- figures and captions
+\usepackage{graphicx}
+% figures-small/ holds resized photos made by shrink_figures.py; anything not there
+% is read from the original ../figures/
+\graphicspath{{figures-small/}{../figures/}{assets/}}
+\usepackage{float}
+\usepackage{subcaption}
+\usepackage{caption}
+\captionsetup{labelsep=period,font={it,small},labelfont={it},skip=6pt}
+\captionsetup[table]{position=top}
+\renewcommand{\thefigure}{\thechapter.\arabic{figure}}
+\renewcommand{\thetable}{\thechapter.\arabic{table}}
+\usepackage{chngcntr}
+\counterwithin{figure}{chapter}
+\counterwithin{table}{chapter}
+
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc,shapes.geometric}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+
+% ---------------------------------------------------------------- code
+\usepackage{listings}
+\lstset{
+  basicstyle=\ttfamily\fontsize{9.5}{11.5}\selectfont,
+  backgroundcolor=\color{ssCode},
+  frame=single, rulecolor=\color{ssRule}, framesep=4pt,
+  columns=fullflexible, keepspaces=true,
+  breaklines=true, breakatwhitespace=false,
+  showstringspaces=false, tabsize=2,
+  keywordstyle=\color{ssTeal}\bfseries, commentstyle=\color{ssGray}\itshape,
+  stringstyle=\color{ssRed},
+  aboveskip=6pt, belowskip=6pt, xleftmargin=2pt, xrightmargin=2pt
+}
+\lstdefinelanguage{json}{morestring=[b]", literate={:}{{\textcolor{ssDark}{:}}}1}
+
+% ---------------------------------------------------------------- lists, links, misc
+\usepackage{enumitem}
+\setlist{itemsep=1pt,topsep=3pt,parsep=0pt,leftmargin=1.4em}
+\PassOptionsToPackage{obeyspaces,spaces}{url}
+\usepackage{xurl}
+\usepackage[hidelinks,bookmarksnumbered]{hyperref}
+\urlstyle{same}
+\usepackage{siunitx}
+\sisetup{group-separator={,}}
+
+% inline code / key names; \detokenize keeps underscores and braces literal,
+% the url machinery lets long paths and JSON break after / _ , : . -
+\DeclareUrlCommand\codeurl{\urlstyle{tt}%
+  \def\UrlBreaks{\do\/\do\_\do\,\do\:\do\.\do\-\do\}\do\=}\def\UrlBigBreaks{}}
+\DeclareRobustCommand{\code}[1]{\expandafter\codeurl\expandafter{\detokenize{#1}}}
+\setlength{\emergencystretch}{2.5em}
+% yellow fill-in, like the [placeholders] in the Word template
+\newcommand{\fillin}[1]{\colorbox{yellow}{\textcolor{ssRed}{#1}}}
+% evidence pointer into the demo video: replace each mm:ss once the video is cut
+\newcommand{\videoat}[1]{video \fillin{#1}}
+% Yes/No cells
+\newcommand{\yes}{\textbf{Yes}}
+\newcommand{\no}{No}

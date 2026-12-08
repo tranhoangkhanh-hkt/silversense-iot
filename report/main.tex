@@ -1,0 +1,42 @@
+% SilverSense — IoT course project report (HCMUT, semester 261)
+% Layout follows IoTReport_Template.docx. Build:  latexmk -xelatex main.tex   (or run build.ps1)
+% Figures are read straight from ../figures (no need to copy them here).
+\documentclass[a4paper,oneside]{report}
+
+% ============================================================================================
+%  FILL THESE IN BEFORE SUBMITTING  (every yellow box in the PDF comes from here or from \videoat)
+% ============================================================================================
+\newcommand{\ClassCode}{\fillin{CC01}}          % confirm CC01 or CC02 on LMS, then drop \fillin
+\newcommand{\GroupCode}{\fillin{GroupCode}}
+\newcommand{\VideoURL}{\fillin{PASTE GOOGLE DRIVE VIDEO LINK HERE}}
+\newcommand{\DashboardURL}{\fillin{PASTE PUBLIC DASHBOARD LINK HERE}}
+\newcommand{\RepoURL}{\url{https://github.com/tranhoangkhanh-hkt/silversense-iot}}
+\newcommand{\SubmissionDate}{\fillin{dd/12/2026}}
+\newcommand{\ReportDate}{December 2026}
+% Video timestamps: search the .tex files for "\videoat{mm:ss}" and replace mm:ss with the real time.
+% ============================================================================================
+
+\input{preamble}
+
+\begin{document}
+
+\input{frontmatter/cover}
+
+\input{frontmatter/submission}
+
+\clearpage
+\tableofcontents
+\clearpage
+\input{frontmatter/abbreviations}
+
+\input{chapters/ch1_introduction}
+\input{chapters/ch2_analysis}
+\input{chapters/ch3_implementation}
+\input{chapters/ch4_testing}
+\input{chapters/ch5_conclusion}
+\input{chapters/ch6_user_guide}
+
+\input{backmatter/references}
+\input{backmatter/appendix}
+
+\end{document}

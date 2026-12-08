@@ -1,0 +1,515 @@
+\chapter{System Implementation}
+\label{ch:impl}
+
+This chapter follows the components of Chapter~\ref{ch:analysis} one by one. Code excerpts are short; the full source is on GitHub (Chapter~\ref{ch:guide}). Where we reused course sample code~\cite{course_repo}, the section says so.
+
+\section{Hardware and Wiring Diagrams}
+\label{sec:wiring}
+
+Figure~\ref{fig:hw-overview} shows the whole lab setup: the YoloUNO room node with its modules, the two relay boards and the laptop running the gateway.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\textwidth]{fig01_hardware_overview.jpg}
+\caption{Lab setup: room node (centre), QSZNTEC bridge (purple), YD-ESP32-C3 actuator node (clear case) and the gateway laptop}
+\label{fig:hw-overview}
+\end{figure}
+
+\textbf{Room node.} All OhStem modules plug into the YoloUNO with 4-wire Grove-style cables, so no breadboard is needed. The colour of a module matches the colour of its port: red for I2C, yellow for analog, white for digital. A port labelled ``D4--D3'' carries two signals; a module with one signal uses the second label. The board definition in the sample repository uses the \code{m5stack_atoms3} variant, so the Arduino macros \code{D3} or \code{A0} point to wrong pins on the YoloUNO. We therefore wrote raw GPIO numbers into a single header, \code{include/pins.h}, and confirmed each one at the first lab session with a small GPIO-finder sketch (Table~\ref{tab:pins}).
+
+{\tablefont
+\begin{table}[H]
+\caption{Room node wiring (all values verified at the lab)}
+\label{tab:pins}
+\begin{tabularx}{\textwidth}{|P{3.2cm}|P{3.4cm}|P{2.6cm}|L|}
+\hline
+\thc{YoloUNO port} & \thc{Module} & \thc{GPIO} & \thc{Note} \\ \hline
+I2C (red) $\times$2 & DHT20, LCD 16x2 & SDA 11, SCL 12 & Addresses 0x38 and 0x21 found by I2C scanner \\ \hline
+D4--D3 (white) & Ultrasonic & trig 6, echo 7 & \\ \hline
+D6--D5 (white) & Mini fan & 8 & PWM 1~kHz, 8-bit \\ \hline
+D8--D7 (white) & PIR & 10 & \\ \hline
+D10--D9 (white) & IR receiver & 18 & Kit remote: NEC, address 0x0; A = 0x45, C = 0x47 \\ \hline
+A1--A0 (yellow) & Light sensor & 1 (ADC1) & ADC1 keeps working while Wi-Fi is on; ADC2 does not \\ \hline
+Servo header, S of D2 & Servo & 5 & 1000~\si{\micro\second} closed, 1600~\si{\micro\second} open \\ \hline
+On board & NeoPixel, LED & 45, 48 & Status light \\ \hline
+\end{tabularx}
+\end{table}}
+
+\textbf{Actuator node.} The YD-ESP32-C3-4IN4OUT has four relays on GPIO4--7 and four push buttons on GPIO0, 1, 8 and 9. The course sample \code{ESP32-C3-Relay} treats the relays as active-low; on the board we borrowed they turned out to be active-high, which we fixed after the lab test on 7 December. CH1 stands for the ceiling fan and CH2 for the night light. Each channel has a red LED and an audible click, which is how the video shows its state. We did not connect mains loads: the course rules and our own safety rule allow only low-voltage DC behind the relay contacts. GPIO0, 8 and 9 are strapping pins, so the buttons must not be held while the board powers up, otherwise it starts in download mode.
+
+\textbf{Bridge node.} The QSZNTEC board only needs USB-C to the laptop. Its relays and opto-isolated inputs are not used, so we never had to find out its relay pinout.
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}\centering
+\includegraphics[width=\linewidth]{fig_wiring_room_node.jpg}
+\caption{Room node wiring: YoloUNO with DHT20, LCD, PIR, ultrasonic, IR, light, fan and servo}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}\centering
+\includegraphics[width=\linewidth]{fig03_wiring_relays.jpg}
+\caption{Actuator node: relays CH1 and CH2 on (red LEDs), external antenna}
+\end{subfigure}
+\caption{Wiring of the room node and the actuator node}
+\label{fig:wiring}
+\end{figure}
+
+\section{Device Firmware}
+\label{sec:firmware}
+
+All three firmware projects use PlatformIO with the Arduino framework. Secrets (Wi-Fi password, device token, SoftAP password) live in \code{include/secrets.h}, which is ignored by git; the repository only holds \code{secrets.example.h}.
+
+\subsection{Room Node (T11, T14; F01--F06, F12)}
+\label{sub:fw-room}
+
+\textbf{Environment.} Platform \code{espressif32@8.0.0}, board \code{yolo_uno} with the 8~MB partition table that holds two app slots for OTA. Libraries: ThingsBoard Arduino SDK 0.15.0~\cite{tb_arduino_sdk} (MQTT, RPC, shared attributes, OTA), DHT20, IRremote, LiquidCrystal\_PCF8574 and Adafruit NeoPixel. USB CDC flags are set so that \code{Serial} works over the native USB port. The OTA part follows the \code{OTA_update} sample of the course repository; sensor handling, RPC handlers and the LCD clock were written by the team.
+
+\textbf{Program structure.} The firmware is a single non-blocking loop; every task checks its own timer and returns at once (Listing~\ref{lst:loop}). Nothing calls \code{delay()} except the 10~\si{\micro\second} ultrasonic trigger, so an RPC is handled within one loop pass even while the sensors are being sampled.
+
+\begin{lstlisting}[language=C++, caption={Main loop of the room node (src/main.cpp)}, label={lst:loop}, captionpos=b]
+void loop() {
+    servicePillServo(millis());        // close the pill hatch after 700 ms
+    serviceCoreIot();                  // Wi-Fi/MQTT reconnect, tb.loop(), shared attributes
+    serviceFirmwareUpdateResult();     // restart after a finished OTA
+    checkCoreIotFirmware();            // ask CoreIOT once whether a package is assigned
+    const unsigned long now = millis();
+    sampleMotion(now);                 // PIR, 60 s warm-up, 100 ms debounce
+    sampleBathroom(now);               // ultrasonic every 250 ms, EMA, 2-sample confirm
+    pollRemote();                      // IR: A -> pill_taken, C -> sos
+    publishPresenceChanges();          // motion / bathroom_occupied / bedside_fan on change
+    serviceClockDisplay(now);          // virtual clock on the LCD, 4 times a second
+    if (!pillGateOpen && !firmwareUpdating && now - lastTelemetryMs >= TELEMETRY_INTERVAL_MS) {
+        lastTelemetryMs = now;
+        publishEnvironment();          // temperature, humidity, light, distance every 10 s
+    }
+}
+\end{lstlisting}
+
+\textbf{Telemetry.} Environment values are sent every 10~s in one JSON object. Events are sent as soon as they change: \code{motion}, \code{bathroom_occupied}, \code{bedside_fan}, and the one-shot events \code{pill_taken} and \code{sos}. At boot the node sends \code{{"motion":false,"bathroom_occupied":false,"bedside_fan":0}} once, so every key exists on the server before the dashboard widgets need it. Telemetry is skipped while a firmware download is running.
+
+\textbf{Noise handling.} The PIR needs about a minute to settle after power-up, so its readings are ignored for the first 60~s; after that a new level must hold for 100~ms. The ultrasonic distance is smoothed with an exponential moving average ($\alpha=0.4$) and the occupied/free state only changes after two consecutive samples agree. The threshold \code{bathroom_presence_cm} is a shared attribute: the firmware requests it at start-up and subscribes to changes, so it can be tuned from CoreIOT without reflashing. The IR handler accepts only NEC frames from the kit remote's address and ignores repeat frames, so holding a button down produces one event.
+
+\textbf{RPC handlers.} Five methods are registered with the SDK (Table~\ref{tab:room-rpc}). Each one answers on the response topic, also when the parameters are wrong, so a dashboard widget never waits for a timeout.
+
+{\tablefont
+\begin{table}[H]
+\caption{RPC methods of the room node}
+\label{tab:room-rpc}
+\begin{tabularx}{\textwidth}{|P{2.8cm}|P{4.2cm}|L|}
+\hline
+\thc{Method} & \thc{Params} & \thc{Action} \\ \hline
+\code{setBedsideFan} & \code{{"speed":0..100}} or a bare number & PWM duty of the mini fan; reports \code{bedside_fan} \\ \hline
+\code{showMessage} & \code{{"l1":"..","l2":".."}} & Two LCD lines (16 ASCII characters each), held for 5~s \\ \hline
+\code{setStatus} & \code{{"color":"green"}} (or yellow, red, blue) & NeoPixel colour: normal, pill due, alarm, OTA \\ \hline
+\code{dispensePill} & \code{{}} & Opens the servo hatch for 700~ms, LCD ``Uong thuoc'', yellow light \\ \hline
+\code{setClock} & \code{{"epoch":..,"scale":..}} & Stores the gateway's virtual time and speed for the LCD clock \\ \hline
+\end{tabularx}
+\end{table}}
+
+\textbf{LCD clock.} After \code{setClock} the node computes the virtual time locally as $epoch + (millis()-t_0)\cdot scale/1000$ and redraws ``Gio ao HH:MM'' four times a second. When the gateway pauses its clock it sends a tiny scale (0.001), because the firmware rejects 0. The LCD only shows ASCII, so all messages are written in Vietnamese without diacritics (``Uong thuoc'' for \emph{uống thuốc}, ``take your pills'').
+
+\textbf{Pill box servo.} The servo hatch worked during the lab tests. It broke before filming on 8 December, so the demo video shows the medicine reminder with the LCD and the yellow light only; the \code{dispensePill} command still runs and answers \code{ok}. The firmware did not need any change.
+
+\subsection{Actuator Node (T06, T07, T15; F02, F03, F08)}
+\label{sub:fw-actuator}
+
+Platform \code{espressif32@6.9.0}, board \code{esp32-c3-devkitm-1}, ArduinoJson 7. The relay and button handling started from the course sample \code{ESP32-C3-Relay}; the JSON protocol, ESP-NOW link and the web page are our own. The pure logic (parsing a command, applying it to the relay state, building the reply) is kept in \code{actuator_logic.h} with no hardware calls, so it can be tested on the PC.
+
+The node accepts the same JSON line from two sources, USB serial and ESP-NOW, and replies on the link the command came from. Commands: \code{setCeilingFan}, \code{setNightLight} (parameters \code{{"on":true}} from the rule chain or a bare \code{true} from a dashboard switch) and \code{getState}; an unknown method gets \code{{"error":"unknown method <name>"}} instead of crashing the board. The node sends its state at boot, whenever a relay changes (RPC, button or web page) and every 30~s as a heartbeat. Buttons toggle CH1--CH4 after a 50~ms debounce.
+
+\subsection{Bridge Node (T06)}
+\label{sub:fw-bridge}
+
+The bridge has a single job: every line that arrives on USB serial is sent by ESP-NOW to the actuator, and every ESP-NOW frame from the actuator is printed as a line on USB serial. It does not parse or change the JSON. Every 30~s it prints its own counters as \code{{"dev":"bridge","type":"log","msg":"espnow tx_ok=.. tx_fail=.."}}, which the gateway shows in its log. The chip on this board is an ESP32-C6, which needed the pioarduino platform (Arduino core 3.x) instead of the official one (Section~\ref{sec:newtech}). Power saving is disabled (\code{esp_wifi_set_ps(WIFI_PS_NONE)}) so the radio is always listening.
+
+\subsection{On-device Web Server (T07)}
+\label{sub:webserver}
+
+The actuator node starts a SoftAP called \emph{SilverSense-Local} on channel 1 and runs the Arduino \code{WebServer} on port 80 at \code{192.168.4.1}. It serves three routes:
+
+\begin{itemize}
+  \item \code{GET /}: a single HTML page with inline JavaScript (no external files, so it loads without Internet);
+  \item \code{GET /api/state}: the four relay states as JSON, polled by the page;
+  \item \code{POST /api/toggle?ch=N}: toggles relay N and returns the new state.
+\end{itemize}
+
+A carer joins the Wi-Fi with a phone and switches the fan or night light directly (Figure~\ref{fig:softap}). Every change from the page is also reported to the gateway like a button press, so the CoreIOT dashboard and the caregiver UI show the same state once the Internet is back. The SoftAP runs on the same fixed channel as ESP-NOW, which is why the bridge is also set to channel 1.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\textwidth]{fig22_softap_page.PNG}
+\caption{SoftAP page served by the actuator node at 192.168.4.1 (ceiling fan on)}
+\label{fig:softap}
+\end{figure}
+
+\section{Device-to-Device Communication (T06)}
+\label{sec:espnow}
+
+\textbf{Pairing.} ESP-NOW has no discovery step in our design. Each board prints its MAC address at boot; we copied the bridge MAC (\code{F0:F5:BD:0B:C5:48}) into the actuator's \code{config.h} and the actuator MAC (\code{48:CA:43:E5:C3:68}) into the bridge's, and both register the other as a unicast peer on channel 1. A frame from any other MAC is ignored.
+
+\textbf{Packet structure.} The payload is the JSON line itself, without the newline, at most 200 bytes, which is below the 250-byte ESP-NOW limit~\cite{espnow}. We considered a packed binary struct, but sending the same text as the serial link means the bridge needs no parsing and the actuator can be plugged into the laptop directly when ESP-NOW is not available.
+
+\textbf{Acknowledgement and retransmission.} ESP-NOW reports for each unicast frame whether the receiver's radio acknowledged it. Both sides wait up to 30~ms for that report; on failure they wait 50~ms and send again, at most 3 retries (4 attempts in total). Each frame ends up counted in \code{tx_ok} or \code{tx_fail} (Listing~\ref{lst:espnow}).
+
+\begin{lstlisting}[language=C++, caption={Send with MAC-layer ACK and retry (actuator-node, src/main.cpp)}, label={lst:espnow}, captionpos=b]
+for (int attempt = 0; attempt <= ESPNOW_MAX_RETRIES; ++attempt) {     // 3 retries
+    g_espnow_tx_done = false; g_espnow_tx_ok = false;
+    if (esp_now_send(BRIDGE_PEER_MAC, (const uint8_t*)payload, len) == ESP_OK) {
+        unsigned long start = millis();
+        while (!g_espnow_tx_done && millis() - start < 30) delay(1);   // wait for send callback
+        if (g_espnow_tx_done && g_espnow_tx_ok) { ++g_tx_ok_count; return true; }
+    }
+    if (attempt < ESPNOW_MAX_RETRIES) delay(ESPNOW_RETRY_DELAY_MS);   // 50 ms
+}
+++g_tx_fail_count;
+return false;
+\end{lstlisting}
+
+\textbf{Duplicates.} A retry can deliver the same frame twice: the receiver got the first copy but its ACK was lost. At the lab we saw two to four identical lines within about 100~ms. The gateway therefore drops a line that is identical to one received less than 1~s earlier. Real repeats are never that close: heartbeats are 30~s apart and a button press changes the state, so the line is different.
+
+\textbf{Evidence.} Figure~\ref{fig:espnow} shows the gateway log during the power-off test: six commands were sent from the dashboard while the actuator had no power, and the bridge counter \code{tx_fail} went from 15 to 21. After power returned, the next command was delivered and answered in 13~ms (Section~\ref{sec:results}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{fig29_espnow_stats.png}
+\caption{Gateway log with bridge counters: six RPCs to the unpowered actuator raise \code{tx_fail} from 15 to 21}
+\label{fig:espnow}
+\end{figure}
+
+\section{IoT Gateway (T08, T09, T10, T15)}
+\label{sec:gateway}
+
+The gateway is about 1,800 lines of Python 3.12 in \code{gateway/}, plus 720 lines of tests. Libraries: \code{paho-mqtt} 2 (MQTT), \code{requests} (CoreIOT REST), \code{pyserial}, \code{Flask} (web UI), \code{google-genai} (LLM) and \code{python-dotenv} (reads \code{gateway/.env}). One process runs several threads: the link reader for the bridge, the MQTT client, the scheduler loop with its RPC worker, the Flask server and the Telegram bot.
+
+\subsection{Core and Gateway API (T08, T15)}
+\label{sub:gw-core}
+
+\textbf{Upstream.} \code{Gateway.handle_line} reads one JSON line from the bridge. Telemetry is published with the Gateway MQTT API on \code{v1/gateway/telemetry} as \code{{"ss-actuator-node":[{"ts":..,"values":{..}}]}}; an \code{rpc_resp} is published on \code{v1/gateway/rpc} with the original request id; bridge \code{log} lines are only printed.
+
+\textbf{Downstream.} CoreIOT delivers RPCs for child devices on \code{v1/gateway/rpc}. \code{on_device_rpc} turns each one into a JSON line on the serial link (Listing~\ref{lst:gw-rpc}). If the link is down, the gateway answers \code{{"error":"device offline"}} at once, so the dashboard shows an error rather than waiting for a timeout.
+
+\begin{lstlisting}[language=Python, caption={Forwarding a CoreIOT RPC to the local device (gateway/main.py)}, label={lst:gw-rpc}, captionpos=b]
+def on_device_rpc(self, name, rpc_id, method, params):
+    short = NAME_TO_SHORT.get(name)            # "ss-actuator-node" -> "actuator"
+    with self.link_lock:
+        link = self.link
+    if short is None or link is None:
+        self.coreiot.reply_rpc(name, rpc_id, {"error": "device offline"})
+        return
+    link.send_line(json.dumps({"dev": short, "type": "rpc", "id": rpc_id,
+                               "method": method, "params": params}))
+\end{lstlisting}
+
+\textbf{Synchronisation with CoreIOT (T15).} The device \code{ss-gateway} has the \emph{Is gateway} flag. When the first line from the actuator arrives, the gateway publishes \code{v1/gateway/connect} with \code{{"device":"ss-actuator-node","type":"ss-actuator"}}. CoreIOT then creates the child device by itself, with profile \code{ss-actuator} and a \emph{Created} relation from \code{ss-gateway} (Figure~\ref{fig:childdev}); we never created it by hand. When the USB cable is pulled, the gateway publishes \code{v1/gateway/disconnect} and the child shows as inactive; it reconnects automatically every 3~s. Telemetry, RPC and online state therefore stay in step between the local gateway and its twin on CoreIOT. The second relation in the figure, \emph{Controls} from \code{ss-room-node}, is used by the rule chain to find which relay board belongs to which room (Section~\ref{sub:rulechain}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{fig26_child_device.png}
+\caption{Relations of \code{ss-actuator-node}: created by \code{ss-gateway}, controlled by \code{ss-room-node}}
+\label{fig:childdev}
+\end{figure}
+
+\subsection{Scheduler and Virtual Clock (T08)}
+\label{sub:gw-sched}
+
+\textbf{Why on the gateway.} Medicine times, the 30-minute pill window, the 20-minute bathroom limit and the wake-up check all depend on the time of day. If each board kept its own clock, a demo of ``she did not take her pills by 07:30'' would take half an hour. With one clock on the gateway, the firmware only sends raw events and the gateway decides.
+
+\textbf{Virtual clock.} \code{VirtualClock.now()} returns
+\[
+  t_{virtual} = t_{virtual,0} + (t_{real} - t_{real,0}) \times scale,
+\]
+with $scale = 1$ in normal use and 60 or 120 in demo mode. Changing the speed or jumping to a time (\code{demoJump 05:55}) re-bases $t_{virtual,0}$ and $t_{real,0}$, so past events keep their times. At $\times120$ one real second is two virtual minutes, so the scheduler cannot test ``is it exactly 07:00''; \code{crossings()} returns every scheduled time that lies between the previous tick and now, including across midnight.
+
+\textbf{Rules.} \code{Scheduler.tick()} runs every real second with the virtual time:
+\begin{itemize}
+  \item at a dose time: RPC \code{dispensePill}, LCD ``Uong thuoc 07:00'', yellow light; while the dose waits the gateway re-sends the LCD text every 4~s (the firmware only holds a message for 5~s);
+  \item \code{pill_taken} while a dose waits: green light, ``Da uong thuoc''; no confirmation within \code{pill_window_min}: telemetry \code{pill_missed} with the dose time, red light;
+  \item \code{bathroom_occupied} true then false: the visit and its duration go into the daily log; still occupied after \code{bathroom_limit_min}: \code{bathroom_alert}, red light;
+  \item first motion after 04:00: \code{wakeup_time}; no motion by \code{wakeup_limit} (08:00): \code{late_wakeup};
+  \item every full virtual hour: \code{activity_level}, the number of motion events in that hour.
+\end{itemize}
+The schedule and limits are shared attributes of \code{ss-gateway}, so the family can change them on CoreIOT. All alarms caused by these events live on \code{ss-gateway} and are handled by the \emph{SilverSense Gateway} rule chain.
+
+\textbf{Event time.} The time of an event is the virtual time at which the gateway sees it, not the CoreIOT server timestamp. The laptop and the server clocks differ by a few seconds, and at $\times120$ a few seconds become several virtual minutes.
+
+\textbf{Scripted scenes.} At the lab on 7 December we tried to act out a morning by hand at $\times120$. It did not work: the 30-minute pill window lasts 15 real seconds, the path remote $\rightarrow$ CoreIOT $\rightarrow$ gateway already takes 1--3~s, and one missed button press ruined the whole take. We added two scripted scenes (\code{gateway/scenario.py}). A scene jumps to 05:55 of a new day, runs at $\times120$ and feeds a fixed list of the three human inputs (motion, button A, bathroom presence) into the scheduler at given virtual times. Everything after those inputs is the real system: scheduler, AI, rule chains, alarms, Telegram, LCD and light. Real readings of those three sensors are shown on the UI with the label \emph{not used} while a scene runs. At the end the clock pauses so the result can be filmed. The live sensors are shown separately in real time (Chapter~\ref{ch:testing}).
+
+\subsection{Caregiver Web UI (T10)}
+\label{sub:gw-web}
+
+A Flask app in the gateway serves one page at \code{http://localhost:5000} (Figure~\ref{fig:caregiver}). The page polls \code{GET /api/status} every 2~s and redraws with \code{textContent}, so values coming from devices are never inserted as HTML. It has five panels:
+\begin{itemize}
+  \item \emph{Grandma's room}: latest room readings from CoreIOT REST (shows ``CoreIOT unreachable'' when offline);
+  \item \emph{Local control}: ceiling fan and night light switches;
+  \item \emph{Today}: pills taken, missed or pending, wake-up time, bathroom visits, the AI verdict;
+  \item \emph{Demo}: speed $\times1/\times60/\times120$, jump to a time, back to real time, the two scripted scenes, \emph{Clear all alarms}, and a button that sets the heat thresholds to the current temperature $+1$ / $+2$~\si{\celsius};
+  \item \emph{Recent events}: the last 12 events with their source (sensor or scenario).
+\end{itemize}
+
+The switches in \emph{Local control} do not go through CoreIOT. \code{send_local_rpc} writes the command straight to the serial link with an id such as \code{local-7}, and the reply with that id stays local. This is what keeps the fan and light controllable when the Internet is down. The actuator's next telemetry still goes up to CoreIOT, so the dashboard catches up when the connection returns. The page has no login, so by default Flask listens only on \code{127.0.0.1}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{fig23_caregiver_ui_offlin.png}
+\caption{Caregiver web UI on the gateway: room readings, local control, demo panel, today's log and recent events}
+\label{fig:caregiver}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{fig08_gateway_log.png}
+\caption{Gateway log: telemetry to CoreIOT, bridge counters and a sensor event in virtual time}
+\label{fig:gwlog}
+\end{figure}
+
+\section{Artificial Intelligence (T09)}
+\label{sec:ai}
+
+\subsection{Data Collection and Preparation}
+\label{sub:ai-data}
+
+We had no recordings of a real older person, and a few days of lab data cannot describe ``a normal month''. We therefore generated synthetic data with \code{ai/synth.py} (fixed random seed 261) and declare this clearly as a limitation. The generator follows one routine with day-to-day noise: wake-up around 06:30 (normal distribution, a few minutes of spread), three medicine doses, four to six bathroom visits a day with short visits of about 5~min and one longer shower, and a motion count per hour that is high in the morning and evening, lower at noon and near zero at night.
+
+The data set has 60 days. Days 1--30 are normal and are used for training. Days 31--60 are the test set, with 9 abnormal days inserted and labelled: 3 late wake-ups, 3 long bathroom stays and 3 days of low activity. Each day is stored as the same structure the gateway keeps in its daily log (\code{wakeup}, list of bathroom visits, motion count per hour), so the model code is shared between training and the gateway.
+
+\subsection{Model Training and Evaluation}
+\label{sub:ai-train}
+
+\textbf{Model.} Training (\code{ai/train_eval.py}) computes a baseline from the 30 normal days: the mean and standard deviation of the wake-up minute, of the duration of a single bathroom visit, and of the motion count for every hour of the day. For a new day the detector runs three checks, each giving a z-score $z = (x - \mu)/\sigma$:
+\begin{itemize}
+  \item \code{late_wakeup}: minute of the first motion after 04:00 (or ``now'' if there is none yet); only late counts;
+  \item \code{long_bathroom}: the longest bathroom visit today, including one still in progress;
+  \item \code{low_activity}: motion in the last three hours (between 08:00 and 21:00) compared with the expected total for those hours; only less counts. One quiet hour is normal (a nap); three are not.
+\end{itemize}
+\code{anomaly_score} is the largest of the three; if it is above 3 the type with the largest z is reported, otherwise \code{none}. The threshold of 3 is the usual three-sigma rule. The learned baseline is: wake-up 06:27 $\pm$ 11~min, bathroom visit 6.9 $\pm$ 4.5~min.
+
+\textbf{Evaluation.} On the 30 test days the detector found 8 of the 9 abnormal days and raised 2 false alarms (Figure~\ref{fig:ai-cm}): precision 0.80, recall 0.89, F1 0.84, accuracy 0.90. Table~\ref{tab:threshold} shows how the threshold trades precision for recall. For an older person living alone, a missed event costs more than a needless message, so a carer could lower the threshold to 2.5 (recall 1.00, precision 0.75). We kept 3 for the demo.
+
+{\tablefont
+\begin{table}[H]
+\caption{Effect of the z threshold on the 30 test days}
+\label{tab:threshold}
+\begin{tabularx}{\textwidth}{|C|C|C|C|C|C|}
+\hline
+\thc{z threshold} & \thc{Precision} & \thc{Recall} & \thc{F1} & \thc{False alarms} & \thc{Missed} \\ \hline
+2.0 & 0.50 & 1.00 & 0.67 & 9 & 0 \\ \hline
+2.5 & 0.75 & 1.00 & 0.86 & 3 & 0 \\ \hline
+\textbf{3.0} & \textbf{0.80} & \textbf{0.89} & \textbf{0.84} & \textbf{2} & \textbf{1} \\ \hline
+3.5 & 0.88 & 0.78 & 0.82 & 1 & 2 \\ \hline
+4.0 & 1.00 & 0.56 & 0.71 & 0 & 4 \\ \hline
+\end{tabularx}
+\end{table}}
+
+Both false alarms were \code{long_bathroom} on days with a slightly long shower: one normal distribution mixes 5-minute toilet visits with 15-minute showers, so a long shower looks unusual. Learning the two kinds separately, or by time of day, would fix this. The missed day (27 Nov) was a deliberately hard case, a ``tired morning'' with 60\,\% of the usual movement, which scored $z = 2.6$.
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.36\textwidth}\centering
+\includegraphics[width=\linewidth]{fig30_ai_confusion_matrix.png}
+\caption{Confusion matrix (z $>$ 3)}
+\label{fig:ai-cm}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.62\textwidth}\centering
+\includegraphics[width=\linewidth]{fig31_ai_scores_per_day.png}
+\caption{Anomaly score of each test day; orange bars are labelled abnormal days}
+\label{fig:ai-scores}
+\end{subfigure}
+\caption{Evaluation of the routine anomaly detector on 30 synthetic test days}
+\label{fig:ai}
+\end{figure}
+
+\subsection{Model Deployment}
+\label{sub:ai-deploy}
+
+The trained model is a 58-line JSON file, \code{gateway/model/baseline.json}, holding the means and standard deviations. The gateway loads it at start-up; one detection is a few dozen arithmetic operations, far below a millisecond, so we did not need to measure inference time on the laptop. \code{check_routine()} runs every 10 real seconds on today's log:
+
+\begin{enumerate}
+  \item it sends \code{anomaly_score} to \code{ss-gateway};
+  \item only when the verdict changes it also sends \code{anomaly_type} and a sentence in \code{anomaly_info}, for example ``Unusually late wake-up (she usually gets up at 06:27 $\pm$ 11 min), z = 4.1''; sending it only on change stops the rule chain from creating an alarm every 10~s;
+  \item the \emph{SilverSense Gateway} rule chain creates the alarm \emph{Routine anomaly (AI)} and a Telegram message, and clears both when the type returns to \code{none}.
+\end{enumerate}
+
+Two rules keep the detector fair. If the gateway starts at 14:00, it records that it only watched from 14:00 and does not blame Grandma for ``not getting up''. And \code{low_activity} is only checked at $\times1$: at $\times120$ a virtual hour lasts 30 real seconds, so a motion count cannot be compared with the baseline. In the demo the AI flagged the late wake-up at 07:13 virtual time, 48 virtual minutes before the fixed 08:00 rule (Section~\ref{sec:results}).
+
+\section{CoreIOT Platform}
+\label{sec:coreiot}
+
+\subsection{Device Profile, Template and Dashboard (T11)}
+\label{sub:dashboard}
+
+\textbf{Devices and profiles.} Three device profiles carry the per-type settings: \code{ss-room} (rule chain \emph{SilverSense Room}, OTA packages for the YoloUNO), \code{ss-gateway} (rule chain \emph{SilverSense Gateway}) and \code{ss-actuator} (child devices). The ``Assisted living'' solution template is not offered on the course server, so our template is the combination of these profiles and a dashboard built on an entity alias: the widgets point to the alias \emph{Room}, and the alias points to a device. A second home only needs new devices and a new alias target.
+
+\textbf{Dashboard as code.} The dashboard \emph{SilverSense -- Family} is generated by \code{coreiot/build_dashboard.py} through the REST API and exported as JSON to the repository. It can be rebuilt identically at any time and changes are reviewed in git. It has 19 widgets (Figure~\ref{fig:dashboard}):
+\begin{itemize}
+  \item a header with the home's (virtual) time and six value cards: temperature, humidity, light, bathroom sensor distance, movements per hour, AI anomaly score;
+  \item two time-series charts (temperature and humidity; light level and bedside fan);
+  \item \emph{Home status} (which devices are online, movement, bathroom, relay states, firmware version) and \emph{Daily insight (AI)} (wake-up, last bathroom visit, last missed pill, AI verdict, today's summary);
+  \item controls: bedside fan slider, ceiling-fan and night-light switches (RPC to the child device through the gateway), \emph{Dispense pill now}, \emph{Send a hello to the LCD}, \emph{Status light: all good};
+  \item an alarm table for all three devices and a bar chart of activity per virtual hour.
+\end{itemize}
+
+\textbf{Public link.} The dashboard and the three devices are assigned to the \emph{Public} customer, so the family can open the link on a phone without an account. Anyone with the link can read the data; we accepted that for a demo with fake data and would use per-family customer accounts in a real deployment.
+
+\textbf{Shared attributes.} Thresholds that the family may tune are shared attributes, not constants in firmware: \code{temp_warm}, \code{temp_hot}, \code{light_night} and \code{bathroom_presence_cm} on \code{ss-room-node}, the pill schedule and limits on \code{ss-gateway}. Figure~\ref{fig:attrs} shows the values before and during the demo (Section~\ref{sec:env}).
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{\textwidth}\centering
+\includegraphics[width=\linewidth]{fig04_dashboard_overview.png}
+\caption{Upper half: header, value cards, charts, home status, daily insight}
+\end{subfigure}
+\par\medskip
+\begin{subfigure}{\textwidth}\centering
+\includegraphics[width=\linewidth]{fig04_dashboard_overview (2).png}
+\caption{Lower half: controls, alarm table of the three devices, activity per hour}
+\end{subfigure}
+\caption{CoreIOT dashboard \emph{SilverSense -- Family}}
+\label{fig:dashboard}
+\end{figure}
+
+\subsection{RuleChain (T12) and Notification Alerts (T13)}
+\label{sub:rulechain}
+
+\textbf{SilverSense Room} (30 nodes, Figure~\ref{fig:rule-room}) is a copy of the root rule chain, so telemetry and attributes are still saved, with our logic attached after \emph{Save Timeseries}:
+\begin{enumerate}
+  \item \emph{Get thresholds} (originator attributes) loads \code{temp_warm}, \code{temp_hot}, \code{light_night} and the current \code{bedside_fan} into the message metadata. Metadata values are strings, so the scripts convert them with \code{parseFloat}.
+  \item \emph{Fan needs change?} (filter) and \emph{Build fan RPC} (transform) send \code{setBedsideFan} to the room node when the temperature crosses \code{temp_warm} in either direction. The filter compares with the current fan state, so the command is sent once per change and not every 10~s.
+  \item \emph{Temperature level} (switch) returns \emph{Hot}, \emph{Normal} or nothing. \emph{Hot} creates the MAJOR alarm \emph{High temperature}; \emph{Normal} clears it.
+  \item \emph{Ceiling fan command} reacts to the alarm's \emph{Created} and \emph{Cleared} outputs and builds \code{setCeilingFan} on or off. \emph{Night light command} turns the night light on when the room is dark and there is motion, and off when it is bright.
+  \item \emph{To actuator} (change originator, relation \emph{Controls}) switches the message to \code{ss-actuator-node}; \emph{Actuator state} and \emph{Actuator needs change?} skip commands that would not change anything; \emph{Send to actuator} (RPC call request) delivers it. Because the actuator is a child of \code{ss-gateway}, CoreIOT routes this RPC through the gateway (T15).
+  \item \emph{Is SOS?} creates the CRITICAL alarm \emph{SOS}; a second press updates the same alarm.
+  \item Device \emph{Inactivity} and \emph{Activity} events (inactivity timeout 60~s) create and clear the MAJOR alarm \emph{Room sensor offline}.
+  \item \emph{Build Telegram message} and \emph{Send Telegram} (REST API call to \code{api.telegram.org/bot${ss_telegram_token}/sendMessage}) send one English message per alarm \emph{Created}, \emph{Cleared} or SOS \emph{Updated}.
+\end{enumerate}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{\textwidth}\centering
+\includegraphics[width=0.92\linewidth,height=0.25	extheight,keepaspectratio]{fig27_rulechain_room.png}
+\caption{Input, message type switch, save nodes and \emph{Get thresholds}}
+\end{subfigure}
+\par\medskip
+\begin{subfigure}{\textwidth}\centering
+\includegraphics[width=0.92\linewidth,height=0.25	extheight,keepaspectratio]{fig27_rulechain_room (2).png}
+\caption{Bedside fan, high temperature alarm, night light, SOS and offline branches, Telegram}
+\end{subfigure}
+\par\medskip
+\begin{subfigure}{\textwidth}\centering
+\includegraphics[width=0.92\linewidth,height=0.25	extheight,keepaspectratio]{fig27_rulechain_room (3).png}
+\caption{Path to the child device: change originator, state check, RPC call request}
+\end{subfigure}
+\caption{Rule chain \emph{SilverSense Room}}
+\label{fig:rule-room}
+\end{figure}
+
+\textbf{SilverSense Gateway} (13 nodes, Figure~\ref{fig:rule-gw}) is attached to the \code{ss-gateway} profile. After saving the telemetry, \emph{Gateway event} (switch) sends \code{pill_missed} to the MAJOR alarm \emph{Pill missed}, \code{bathroom_alert} to the CRITICAL alarm \emph{Long bathroom stay}, \code{late_wakeup} to the MAJOR alarm \emph{Late wakeup}, and \code{anomaly_type} to \emph{Routine anomaly (AI)} (created when not \code{none}, cleared otherwise). Each alarm goes through the same Telegram nodes.
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{\textwidth}\centering
+\includegraphics[width=0.92\linewidth]{fig28_rulechain_gateway.png}
+\caption{Message type switch, save nodes, Telegram settings, \emph{Gateway event} switch}
+\end{subfigure}
+\par\medskip
+\begin{subfigure}{\textwidth}\centering
+\includegraphics[width=0.92\linewidth]{fig28_rulechain_gateway (2).png}
+\caption{Alarm nodes and the Telegram message builder}
+\end{subfigure}
+\caption{Rule chain \emph{SilverSense Gateway}}
+\label{fig:rule-gw}
+\end{figure}
+
+{\tablefont
+\begin{longtable}{|P{3.4cm}|P{2.2cm}|P{4.4cm}|P{4.5cm}|}
+\caption{Alarms and their triggers}\label{tab:alarms}\\
+\hline
+\thc{Alarm} & \thc{Severity} & \thc{Trigger} & \thc{Cleared when} \\ \hline
+\endfirsthead
+\hline
+\thc{Alarm} & \thc{Severity} & \thc{Trigger} & \thc{Cleared when} \\ \hline
+\endhead
+High temperature & MAJOR & \code{temperature > temp_hot} & temperature back to normal \\ \hline
+SOS & CRITICAL & \code{sos} from button C & by the family on the dashboard \\ \hline
+Room sensor offline & MAJOR & no message from the room node for 60~s & room node sends again \\ \hline
+Pill missed & MAJOR & dose not confirmed within 30~min & by the family \\ \hline
+Long bathroom stay & CRITICAL & occupied longer than 20~min & by the family \\ \hline
+Late wakeup & MAJOR & no motion by 08:00 & by the family \\ \hline
+Routine anomaly (AI) & MAJOR & \code{anomaly_type} not \code{none} & AI verdict back to \code{none} \\ \hline
+\end{longtable}}
+
+\textbf{Notifications.} Messages are written for a worried relative, not for an engineer: they say what happened, the measured value or time, and what to do (Figure~\ref{fig:alerts}). Time-based alarms carry the home's virtual time, which the gateway attaches to every telemetry message. The bot token and chat id are server attributes of the devices; the exported JSON in the repository only contains the placeholder \code{${ss_telegram_token}}.
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}\centering
+\includegraphics[width=\linewidth]{fig09_telegram_alerts.jpg}
+\caption{Scripted scene 2: AI anomaly, pill missed, late wake-up, long bathroom stay}
+\label{fig:alerts}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.40\textwidth}\centering
+\includegraphics[width=\linewidth]{fig_20_sos_telegram.jpg}
+\caption{SOS and ``SOS AGAIN'' messages}
+\label{fig:sos}
+\end{subfigure}
+\caption{Alarm notifications received in the family Telegram group}
+\label{fig:telegram}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{fig10_alarms_table.png}
+\caption{Active alarms on \code{ss-gateway} after scripted scene 2}
+\label{fig:alarms}
+\end{figure}
+
+\subsection{OTA Firmware Update (T14)}
+\label{sub:ota}
+
+\textbf{Packaging.} The room-node project has two build environments that differ only in one flag: \code{yolo_uno} defines \code{ROOM_FW_VERSION=1.0} and \code{yolo_uno_ota_1_1} defines \code{1.1}. The firmware reports the title ``SilverSense Room Node'' and this version string. We built the 1.1 binary with PlatformIO and uploaded \code{firmware.bin} to \emph{OTA updates} on CoreIOT as package \emph{SilverSense Room Node} 1.1 for profile \code{ss-room} (Figure~\ref{fig:ota}); CoreIOT stores its SHA-256 checksum. The binary contains the compiled Wi-Fi password and device token, so it is never committed to git.
+
+\textbf{Assignment and download.} We assign the package to \code{ss-room-node} in its \emph{Details} (or to the whole profile). CoreIOT then sets the shared attributes \code{fw_title}, \code{fw_version}, \code{fw_checksum} and \code{fw_size}. The ThingsBoard SDK on the device compares them with its own title and version; if they differ it downloads the file in 4~KB chunks over MQTT (3 retries per chunk), writes them to the second app partition, checks the checksum and restarts into the new image~\cite{tb_ota}. During the download the NeoPixel is blue, telemetry is paused and the serial log prints the progress every 10\,\%. The SDK reports \code{current_fw_title}, \code{current_fw_version} and \code{fw_state} (DOWNLOADING, DOWNLOADED, VERIFIED, UPDATING, UPDATED) as telemetry, so the result is visible in \emph{Latest telemetry} of the device.
+
+\textbf{Result.} The first update from 1.0 to 1.1 succeeded at the lab on 5 December; the update is repeated in the demo video. To repeat it, the package is removed from the device, version 1.0 is flashed again over USB and the package is assigned again.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{fig13_ota_package.png}
+\caption{OTA package \emph{SilverSense Room Node} 1.1 in the CoreIOT packages repository}
+\label{fig:ota}
+\end{figure}
+
+\section{Advanced Features (N01)}
+\label{sec:llm}
+
+\textbf{Telegram assistant.} The family can ask the bot in the Telegram group questions such as ``How is Grandma today?'' or ``Bà uống thuốc chưa?'' (``Has Grandma taken her pills?''). The bot runs inside the gateway and uses long polling~\cite{telegram_bot_api}. It answers only the configured family chat and ignores any other sender.
+
+\textbf{Grounding.} For each question \code{daily_summary.facts()} collects today's data: scheduler log (pills, wake-up, bathroom visits, activity), latest room readings and open alarms from CoreIOT. The prompt sent to Google Gemini~\cite{gemini_api} contains the system instruction, these facts and the question. The instruction says: use only these facts, mention any warning first, do not diagnose or give medical advice, answer in the language of the question, and call the older person the way the asker does (default ``bà''/``Grandma''). The most important facts are computed in code and placed first as a ``NEEDS ATTENTION'' line. We added this after an early test in which the model said there were no warnings although the noon dose had been missed. Safety decisions are made by code; the LLM only puts them into words.
+
+\textbf{Privacy and fallback.} The prompt holds a short summary with no names and no raw sensor history. The free Gemini tier may use requests to improve Google's products, so a real product should use a paid tier or a local model. The model name is a list tried in order: if the first model is overloaded (HTTP 503) or out of quota (429), the bot tries the next. If all fail or no key is set, the bot replies with a fixed template built from the same facts. Urgent alerts never depend on the LLM: they come from the rule chains. The bot keeps the last three questions and answers for 30~minutes, so a follow-up such as ``And the evening pills?'' works.
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.47\textwidth}\centering
+\includegraphics[width=\linewidth]{fig21_llm_assistant_1.jpg}
+\caption{During an open SOS alarm: the bot reports the SOS first}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.47\textwidth}\centering
+\includegraphics[width=\linewidth]{fig21_llm_assistant_2.jpg}
+\caption{Normal day: wake-up time and upcoming doses}
+\end{subfigure}
+\caption{LLM assistant answering family questions in Vietnamese}
+\label{fig:llm}
+\end{figure}
+
+\section{Development Workflow and Continuous Integration}
+\label{sec:ci}
+
+We wrote the interface contract (\code{docs/contracts.md}: key names, RPC methods, serial and ESP-NOW formats) before any code, so the three of us could work in parallel and meet at the lab with parts that fit. Before the hardware was available, Python simulators of the room node and the relay board (\code{sim/}) let us build and test the dashboard, rule chains and gateway at home.
+
+GitHub Actions runs three jobs on every push and pull request (Figure~\ref{fig:ci}): the gateway tests with \code{pytest} plus a re-run of the AI pipeline; a PlatformIO build of each of the three firmware projects; and a gitleaks scan of the whole git history for leaked tokens. The workflow has read-only permissions. Dependabot opens pull requests for outdated actions and Python packages.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{fig18_ci_green.png}
+\caption{GitHub Actions: passing CI runs on the main branch}
+\label{fig:ci}
+\end{figure}

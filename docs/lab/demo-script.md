@@ -112,7 +112,7 @@ Nạp lỗi "Failed to connect": giữ **BOOT**, bấm **RST**, thả **BOOT**, 
 1. **room-node**: bấm RST → LCD sáng, NeoPixel **xanh lá**. Xem log:
 
 ```powershell
-pio device monitor --port COM5 --baud 115200
+& "$env:USERPROFILE\.platformio\penv\Scripts\pio.exe" device monitor --port COM18 --baud 115200
 ```
 
    Mong đợi: `SilverSense room-node is running` → `CoreIOT MQTT connected.` Thoát bằng `Ctrl+C`.
@@ -347,7 +347,7 @@ Nếu gateway không tự nối lại sau 1 phút: `Ctrl+C` cửa sổ gateway, 
 | 2 | Chờ 1–2 phút (CoreIOT kiểm tra mỗi phút) | Alarm **Room sensor offline**; Telegram 📡 *"The room sensor has been offline since…"* |
 | 3 | **Huy** cắm lại USB-C | ~30 s sau: Telegram ✅ *"The room sensor is back online"*; alarm tự clear |
 
-Trong lúc chờ ở bước 2, Khánh có thể quay luôn các màn hình của cảnh 10.
+Trong lúc chờ ở bước 2, Khánh có thể chụp luôn các ảnh của cảnh 10.
 **Narration**: *"If the sensor itself loses power or Wi-Fi, silence must not look like 'all good'. CoreIOT notices within about a minute and tells the family."*
 
 ---
@@ -357,16 +357,16 @@ Trong lúc chờ ở bước 2, Khánh có thể quay luôn các màn hình củ
 **Chuẩn bị**: room-node đã chạy lại sau cảnh 8 (online, đang là bản **1.0**). Khánh mở Serial Monitor trong một cửa sổ riêng (gateway vẫn chạy ở cửa sổ kia):
 
 ```powershell
-pio device monitor --port COM5 --baud 115200
+& "$env:USERPROFILE\.platformio\penv\Scripts\pio.exe" device monitor --port COM18 --baud 115200
 ```
 
 | Bước | Ai / làm gì | Phải thấy |
 |---|---|---|
 | 1 | **Khánh** CoreIOT → *OTA updates*: cho camera thấy gói **SilverSense Room Node 1.1** | Gói đã upload sẵn |
-| 2 | Devices → `ss-room-node` → tab *Attributes* → *Client attributes*: chỉ vào `current_fw_version` = **1.0** | 📸 `fig24_fw_before.png` |
+| 2 | Devices → `ss-room-node` → tab **Latest telemetry** (không phải *Attributes*: thư viện ThingsBoard gửi phiên bản dưới dạng telemetry) → gõ `fw` vào ô tìm: chỉ vào `current_fw_version` = **1.0** | 📸 `fig24_fw_before.png` |
 | 3 | Mở *Details* của `ss-room-node` → bấm bút chì (Edit) → ô **Firmware** chọn **SilverSense Room Node 1.1** → bấm ✓ (Save) | — |
 | 4 | (tự động) | NeoPixel **xanh dương**; Serial `Firmware OTA download started.` → `Firmware OTA: 10 %` … `100 %` → `Firmware OTA written. Restarting into the new version.` |
-| 5 | (tự động) mạch khởi động lại | Client attributes: `current_fw_version` = **1.1**, `fw_state` = **UPDATED** (📸 `fig25_fw_after.png`) |
+| 5 | (tự động) mạch khởi động lại | Tab **Latest telemetry**: `current_fw_version` = **1.1**, `fw_state` = **UPDATED** (📸 `fig25_fw_after.png`). Trong lúc tải còn thấy `fw_state` đổi DOWNLOADING → DOWNLOADED → VERIFIED → UPDATING |
 
 Ghi lại giờ bắt đầu tải và giờ UPDATED (đo cho demo-day §6).
 Muốn quay lại cảnh này: trên *Details* xóa ô Firmware → Save → nạp lại 1.0 bằng USB (lệnh A5) → làm lại bước 3.
@@ -376,9 +376,9 @@ Muốn quay lại cảnh này: trên *Details* xóa ô Firmware → Save → n�
 
 ---
 
-### Cảnh 10. Phía sau hậu trường (quay màn hình, ~90 s) → `S10_under_the_hood_scr.mp4`
+### Cảnh 10. Phía sau hậu trường → **chỉ chụp ảnh cho báo cáo, không quay** (quyết định 08/12)
 
-Khánh quay màn hình, mỗi mục 8–12 s, chụp ảnh luôn:
+Bằng chứng cho T15 và T06 nằm trong báo cáo (Ch.4): mục 2 (thiết bị con) và mục 5–6 (chụp **2 ảnh** log: trước khi rút actuator `tx_fail` đứng yên, sau khi rút `tx_fail` tăng). Video kết thúc ở cảnh 9 rồi cảnh 11. Narration bên dưới dùng làm đoạn văn báo cáo.
 
 | # | Mở gì | Nói gì / chỉ vào đâu | Ảnh |
 |---|---|---|---|
@@ -387,7 +387,7 @@ Khánh quay màn hình, mỗi mục 8–12 s, chụp ảnh luôn:
 | 3 | Rule chain **SilverSense Room** | Nhánh nóng → quạt, tối + cử động → đèn ngủ, SOS, offline | `fig27_rulechain_room.png` |
 | 4 | Rule chain **SilverSense Gateway** | Pill missed, bathroom, late wakeup, AI → alarm → Telegram | `fig28_rulechain_gateway.png` |
 | 5 | Cửa sổ gateway log | Dòng `[bridge] espnow tx_ok=… tx_fail=…` (T06), `local RPC …` (T08) | `fig08_gateway_log.png` |
-| 6 | Huy **rút nguồn actuator 5 s rồi cắm lại** trong lúc quay log | `tx_fail` tăng khi rút, chạy tiếp khi cắm lại | `fig29_espnow_stats.png` |
+| 6 | Huy **rút nguồn mạch C3 (actuator)**. Trong lúc đang rút, Khánh bấm **Ceiling fan** trên `localhost:5000` 2–3 lần, chờ dòng `[bridge] espnow …` kế tiếp (tối đa 30 s). Cắm lại, bấm thêm 1 lần, chờ dòng kế tiếp | Lúc rút: `tx_fail` tăng 1 mỗi lần bấm (bridge thử 4 lần rồi bỏ). Cắm lại: `tx_ok` tăng, relay click. **Rút mà không bấm gì thì số không đổi**, vì chỉ lệnh bridge → actuator mới được đếm | `fig29_espnow_stats.png` (2 ảnh: lúc rút / sau khi cắm) |
 | 7 | `ai/results/confusion_matrix.png`, `ai/results/metrics.md` | P 0.80 / R 0.89 / F1 0.84 trên 30 ngày test | `fig30_ai_confusion_matrix.png`, `fig31_ai_scores_per_day.png` (copy thẳng từ `ai/results/`) |
 | 8 | GitHub → tab *Actions* | CI xanh: test, build 3 firmware, gitleaks | `fig18_ci_green.png` |
 
@@ -422,10 +422,10 @@ Như Ý quay lại toàn cảnh mô hình, NeoPixel xanh lá. Khánh bấm **Bac
 | ☐ | `S07_T10_offline_ui_scr.mp4` | 7 | T10, T08 | 30 s |
 | ☐ | `S08_T13_offline_cam.mp4` / `_phone.mp4` | 8 | T13 | 2–3 phút |
 | ☐ | `S09_T14_ota_scr.mp4` / `_cam.mp4` | 9 | T14 | 60 s |
-| ☐ | `S10_under_the_hood_scr.mp4` | 10 | T15, T06, T08, T09, CI | 90 s |
+| — | ~~`S10_under_the_hood_scr.mp4`~~ | 10 | Bỏ 08/12: chỉ chụp ảnh fig06, fig08, fig18, fig26–fig31 | — |
 | ☐ | `S11_outro_cam.mp4` | 11 | — | 20 s |
 
-Ngân sách sau khi cắt: 0 (0:30) · 0b (0:25) · 1 (0:50) · 2 (1:30) · 3 (0:50) · 4 (1:00) · 5 (0:20) · 6 (0:30) · 7 (0:50) · 8 (0:25) · 9 (0:45) · 10 (1:20) · 11 (0:15) ≈ **9,5 phút** (dài quá thì cắt bớt cảnh 10).
+Ngân sách sau khi cắt: 0 (0:30) · 0b (0:25) · 1 (0:50) · 2 (1:30) · 3 (0:50) · 4 (1:00) · 5 (0:20) · 6 (0:30) · 7 (0:50) · 8 (0:25) · 9 (0:45) · 11 (0:15) ≈ **8 phút** (cảnh 10 chỉ còn ảnh trong báo cáo).
 Cảnh dài (chờ offline, chờ OTA) thì tua nhanh ×4–×8 và ghi chữ "fast-forwarded" lên hình.
 
 ## PHẦN D. Ảnh cho báo cáo (đặt đúng tên, bỏ vào `figures/`)

@@ -1,0 +1,15 @@
+# LaTeX build files (rebuild with: latexmk -xelatex main.tex)
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.toc
+*.xdv
+*.synctex.gz
+# resized photo copies, regenerate with: python report/shrink_figures.py
+figures-small/
+# the compiled PDF is submitted separately as [ClassCode]_[GroupCode]_IoTReport.pdf
+main.pdf

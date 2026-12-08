@@ -1,0 +1,83 @@
+% Submission information, task assignment and self-assessment (pages 2-4 of the template)
+\clearpage
+\frontheading{SUBMISSION INFORMATION}
+{\tablefont
+\begin{tabularx}{\textwidth}{|P{5cm}|L|}
+\hline
+\thc{Item} & \thc{Link / Information} \\ \hline
+GitHub repository & \RepoURL \\ \hline
+Video demo & \VideoURL \\ \hline
+CoreIOT dashboard (public link) & \DashboardURL \\ \hline
+Submission date & \SubmissionDate \\ \hline
+\end{tabularx}}
+
+\vspace{0.8cm}
+\frontheading{TASK ASSIGNMENT TABLE}
+The task codes (K, H, Y) are the work items of the team plan in \code{docs/PLAN.md}; every item is a separate commit series in the repository, so the table can be checked against \code{git log}.
+
+{\tablefont
+\begin{tabularx}{\textwidth}{|Q{0.9cm}|P{2.9cm}|Q{2.1cm}|L|Q{1.5cm}|}
+\hline
+\thc{No.} & \thc{Full name} & \thc{Student ID} & \thc{Assigned tasks} & \thc{Share} \\ \hline
+1 & Trần Hoàng Khánh (team lead, integrator) & 2352533 &
+Interface contracts; CoreIOT devices, profiles, dashboard and public link (T11); both rule chains (T12); alarms and Telegram alerts (T13); Python gateway with Gateway API, scheduler and virtual clock (T08, T15); caregiver web UI and demo panel (T10); routine anomaly detection (T09); LLM Telegram assistant (N01); CI pipeline; lab integration and demo script & \fillin{..\%} \\ \hline
+2 & Võ Quang Huy & 2352416 &
+Room-node firmware on YoloUNO: DHT20, light, PIR, ultrasonic, IR remote, LCD, NeoPixel, servo, PWM fan, RPC handlers, LCD clock (H1--H5); OTA client and the 1.0/1.1 builds (T14, H6); lab tools (I2C scanner, GPIO finder, IR dump); GPIO verification and bring-up at the lab & \fillin{..\%} \\ \hline
+3 & Trần Thanh Như Ý & 2353370 &
+Actuator-node on YD-ESP32-C3: relays, buttons, SoftAP web page (T07); bridge-node on ESP32-C6; ESP-NOW link with ACK and retry (T06); serial fallback; active-high relay fix after lab testing; physical model, video recording and editing & \fillin{..\%} \\ \hline
+\end{tabularx}}
+
+\clearpage
+\frontheading{TECHNOLOGY ELEMENT SELF-ASSESSMENT TABLE}
+Every element marked \emph{Yes} points to the section that explains it and to its evidence: a figure in this report and a timestamp in the demo video.
+
+\begin{center}\small\itshape Table A. Technology elements (maximum 8 points)\end{center}
+\vspace{-4pt}
+{\tablefont
+\begin{longtable}{|Q{1cm}|P{5.3cm}|Q{0.9cm}|Q{1.2cm}|Q{1.7cm}|P{3.3cm}|}
+\hline
+\thc{ID} & \thc{Technology element} & \thc{Pts} & \thc{Done?} & \thc{Report section} & \thc{Evidence} \\ \hline
+\endfirsthead
+\hline
+\thc{ID} & \thc{Technology element} & \thc{Pts} & \thc{Done?} & \thc{Report section} & \thc{Evidence} \\ \hline
+\endhead
+\grouprow{6}{Group 1 -- Sensors} \\ \hline
+T01 & Sensor using the I2C interface on Tasmota & 0.5 & \no & -- & -- \\ \hline
+T02 & Sensor using the Modbus RS485 interface & 1.0 & \no & -- & -- \\ \hline
+T03 & Sensor connected to another device via BLE & 1.5 & \no & -- & -- \\ \hline
+\grouprow{6}{Group 2 -- On-device Artificial Intelligence (TinyML)} \\ \hline
+T04 & Information inferred by AI (TinyML running on the device) & 1.0 & \no & -- & -- \\ \hline
+T05 & Tooling for data collection, training and exporting a TinyML model & 1.0 & \no & -- & -- \\ \hline
+\grouprow{6}{Group 3 -- Local Communication and Interfaces} \\ \hline
+T06 & Wireless communication using ESP-NOW & 1.5 & \yes & \ref{sec:espnow} & Fig.~\ref{fig:espnow}, \ref{fig:gwlog}; \videoat{mm:ss} \\ \hline
+T07 & On-device web server (self-implemented -- local display and control) & 1.0 & \yes & \ref{sub:webserver} & Fig.~\ref{fig:softap}; \videoat{mm:ss} \\ \hline
+\grouprow{6}{Group 4 -- Local IoT Gateway} \\ \hline
+T08 & IoT Gateway on a PC: aggregates data, sends it to CoreIOT, receives commands and distributes them to local devices & 1.0 & \yes & \ref{sub:gw-core}, \ref{sub:gw-sched} & Fig.~\ref{fig:gwlog}, \ref{fig:scene2}; \videoat{mm:ss} \\ \hline
+T09 & AI function on the local gateway to analyze data, detect events and send results to the server & 1.0 & \yes & \ref{sec:ai} & Fig.~\ref{fig:ai-cm}, \ref{fig:ai-scores}, \ref{fig:alerts}; \videoat{mm:ss} \\ \hline
+T10 & Monitoring and control interface on the local gateway & 1.0 & \yes & \ref{sub:gw-web} & Fig.~\ref{fig:caregiver}; \videoat{mm:ss} \\ \hline
+\grouprow{6}{Group 5 -- CoreIOT Platform} \\ \hline
+T11 & Templates, dashboards, remote monitoring and control & 1.0 & \yes & \ref{sub:dashboard} & Fig.~\ref{fig:dashboard}; \videoat{mm:ss} \\ \hline
+T12 & RuleChain for smart features & 1.0 & \yes & \ref{sub:rulechain} & Fig.~\ref{fig:rule-room}, \ref{fig:rule-gw}; \videoat{mm:ss} \\ \hline
+T13 & Alert notifications when data exceeds a threshold & 0.5 & \yes & \ref{sub:rulechain} & Fig.~\ref{fig:alerts}, \ref{fig:sos}, \ref{fig:alarms}; \videoat{mm:ss} \\ \hline
+T14 & OTA firmware updates for devices & 2.0 & \yes & \ref{sub:ota} & Fig.~\ref{fig:ota}; \videoat{mm:ss} \\ \hline
+T15 & IoT Gateway on CoreIOT synchronized with the local gateway & 2.0 & \yes & \ref{sub:gw-core} & Fig.~\ref{fig:childdev}; \videoat{mm:ss} \\ \hline
+\end{longtable}}
+
+\begin{center}\small\itshape Table B. Advanced features (maximum 1 point)\end{center}
+\vspace{-4pt}
+{\tablefont
+\begin{longtable}{|Q{1cm}|P{5.3cm}|Q{0.9cm}|Q{1.2cm}|Q{1.7cm}|P{3.3cm}|}
+\hline
+\thc{ID} & \thc{Advanced feature} & \thc{Pts} & \thc{Done?} & \thc{Report section} & \thc{Evidence} \\ \hline
+N01 & Virtual assistant -- LLM & 1.0 & \yes & \ref{sec:llm} & Fig.~\ref{fig:llm}; \videoat{mm:ss} \\ \hline
+N02 & Voice -- Audio & 1.0 & \no & -- & -- \\ \hline
+N03 & LVGL-based display & 1.0 & \no & -- & -- \\ \hline
+N04 & AI running on the device GPU & 1.0 & \no & -- & -- \\ \hline
+N05 & Custom-designed mobile app & 1.0 & \no & -- & -- \\ \hline
+N06 & Custom-designed dashboard able to detect and record events & 1.0 & \no & -- & -- \\ \hline
+N07 & Self-deployed ThingsBoard on a local machine & 1.0 & \no & -- & -- \\ \hline
+\end{longtable}}
+
+\textbf{Total self-assessed score:} Technology: 12.0 claimed, capped at \textbf{8}/8 \quad -- \quad Advanced: \textbf{1}/1
+
+The ten technology elements add up to 12 points. We built more than the cap on purpose: if any element is graded as partial, the others still cover the 8 points.

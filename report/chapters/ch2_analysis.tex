@@ -1,0 +1,268 @@
+\chapter{System Analysis}
+\label{ch:analysis}
+
+\section{Overall Architecture}
+\label{sec:architecture}
+
+Figure~\ref{fig:architecture} shows the whole system. We combined both connection models allowed by the project announcement.
+
+\begin{itemize}
+  \item \textbf{Direct model for the room node.} The YoloUNO board in the room talks MQTT to CoreIOT over Wi-Fi. OTA updates from CoreIOT need this direct link, and the course sample project for OTA uses it~\cite{course_repo}.
+  \item \textbf{Gateway model for the relay board.} The YD-ESP32-C3 relay board (actuator node) has no Internet connection. It talks ESP-NOW to a second ESP32 (bridge node), which is plugged into the laptop by USB. A Python program on the laptop (the gateway) represents the relay board on CoreIOT as a child device through the ThingsBoard Gateway MQTT API~\cite{tb_gateway_api}.
+\end{itemize}
+
+We added the bridge because a laptop cannot speak ESP-NOW, and because a single ESP32 that runs ESP-NOW and Wi-Fi station mode at the same time must stay on the router's channel, which we do not control on a phone hotspot. The bridge only forwards lines between USB serial and ESP-NOW, so it never needs the Internet.
+
+The gateway also holds every rule that depends on time: medicine schedule, bathroom timer, wake-up check, AI. Firmware only reports raw readings and instant events. Keeping a single clock on the gateway let us run a virtual clock for the demo (Section~\ref{sub:gw-sched}) and kept the firmware simple.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\sffamily\footnotesize,
+  box/.style={draw=ssTeal, very thick, rounded corners=3pt, fill=ssPaler, align=center, inner sep=5pt, minimum height=1.1cm},
+  cloud/.style={draw=ssDark, very thick, rounded corners=6pt, fill=ssPale, align=center, inner sep=6pt, text width=15cm},
+  user/.style={draw=ssGray, rounded corners=3pt, fill=white, align=center, inner sep=4pt},
+  tel/.style={-{Latex[length=2.6mm]}, thick, ssTeal},
+  rpc/.style={-{Latex[length=2.6mm]}, thick, ssRed, dashed},
+  lbl/.style={font=\sffamily\scriptsize, fill=white, inner sep=1.5pt, align=center}
+]
+\node[cloud] (core) at (0,5.2)
+  {\textbf{CoreIOT (ThingsBoard)}\\ devices \texttt{ss-room-node}, \texttt{ss-gateway} (Is gateway), \texttt{ss-actuator-node} (child)\\ dashboard $\cdot$ rule chains $\cdot$ alarms $\cdot$ OTA packages $\cdot$ REST API};
+
+\node[box] (room) at (-5.0,0.8)
+  {\textbf{Room node} -- YoloUNO (ESP32-S3)\\ DHT20, light, PIR, ultrasonic, IR remote\\ LCD 16x2, NeoPixel, mini fan (PWM), servo};
+\node[box] (gw) at (4.4,0.8)
+  {\textbf{Gateway} -- Python on laptop\\ Gateway API $\cdot$ scheduler + virtual clock\\ AI (z-score) $\cdot$ caregiver web UI $\cdot$ LLM bot};
+\node[box] (bridge) at (4.4,-2.5)
+  {\textbf{Bridge node} -- QSZNTEC (ESP32-C6)\\ USB serial $\leftrightarrow$ ESP-NOW, no relays used};
+\node[box] (act) at (4.4,-5.6)
+  {\textbf{Actuator node} -- YD-ESP32-C3\\ relay CH1 ceiling fan, CH2 night light\\ 4 buttons $\cdot$ SoftAP web page (192.168.4.1)};
+
+\node[user] (family) at (-5.5,7.9) {Family (phone)\\ public dashboard};
+\node[user] (tg) at (1.5,7.9) {Telegram\\ alerts + assistant};
+\node[user] (gemini) at (11.2,3.0) {Google Gemini\\ (LLM API)};
+\node[user] (carer) at (11.2,0.8) {Carer\\ \texttt{localhost:5000}};
+\node[user] (phone2) at (11.2,-5.6) {Carer phone\\ (SoftAP Wi-Fi)};
+\node[user] (grandma) at (-5.0,-2.6) {Grandma: remote A / C,\\ reads LCD + light};
+
+% room node <-> CoreIOT (direct MQTT)
+\draw[tel] ([xshift=-12mm]room.north) -- node[lbl, pos=0.35]{MQTT telemetry,\\ events, OTA chunks} ([xshift=-12mm]room.north |- core.south);
+\draw[rpc] ([xshift=12mm]room.north |- core.south) -- node[lbl, pos=0.3]{RPC (MQTT)} ([xshift=12mm]room.north);
+% gateway <-> CoreIOT
+\draw[tel] ([xshift=-20mm]gw.north) -- node[lbl, pos=0.3]{Gateway API:\\ telemetry, connect} ([xshift=-20mm]gw.north |- core.south);
+\draw[tel, <->, ssDark] (gw.north) -- node[lbl, pos=0.7]{REST: read room\\ events, send RPC} (gw.north |- core.south);
+\draw[rpc] ([xshift=21mm]gw.north |- core.south) -- node[lbl, pos=0.7]{\texttt{v1/gateway/rpc}} ([xshift=21mm]gw.north);
+% local links
+\draw[tel, <->] (bridge.north) -- node[lbl]{USB serial, JSON lines} (gw.south);
+\draw[tel, <->] (act.north) -- node[lbl]{ESP-NOW, channel 1, ACK + retry} (bridge.south);
+% people and services
+\draw[tel, <->, ssGray] (family.south) -- (family.south |- core.north);
+\draw[tel, ssGray] (tg.south |- core.north) -- node[lbl, right=1mm, fill=none]{alarm messages (rule chain)} (tg.south);
+\draw[tel, <->, ssGray] (gemini.south west) -- (gw.north east);
+\draw[tel, <->, ssGray] (carer) -- (gw.east);
+\draw[tel, <->, ssGray] (phone2) -- (act.east);
+\draw[tel, <->, ssGray] (grandma) -- (room.south);
+
+\node[font=\sffamily\scriptsize, align=left, anchor=north west] at (-8.0,-4.8)
+  {\textcolor{ssTeal}{\rule[2pt]{8mm}{1pt}} data / telemetry\\[2pt] \textcolor{ssRed}{\rule[2pt]{2mm}{1pt}\,\rule[2pt]{2mm}{1pt}\,\rule[2pt]{2mm}{1pt}} control (RPC)};
+\end{tikzpicture}}
+\caption{Overall system architecture with data flow (solid) and control flow (dashed)}
+\label{fig:architecture}
+\end{figure}
+
+\section{Functional Decomposition}
+\label{sec:decomposition}
+
+Each feature splits into the same five steps: acquire, process, transmit, store or display, and act. Figure~\ref{fig:decomposition} shows where each step of the main features runs. The decomposition shows one rule we kept throughout the project: the boards acquire and act, the gateway and the rule chains decide.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\sffamily\scriptsize,
+  root/.style={draw=ssDark, very thick, fill=ssPale, rounded corners=3pt, align=center, inner sep=5pt, font=\sffamily\small\bfseries},
+  feat/.style={draw=ssTeal, thick, fill=ssPaler, rounded corners=2pt, align=center, text width=2.6cm, inner sep=3pt, font=\sffamily\scriptsize\bfseries},
+  stp/.style={draw=ssRule, fill=white, rounded corners=1pt, align=left, text width=2.6cm, inner sep=2.5pt},
+  edge/.style={draw=ssTeal, thick}
+]
+\node[root] (r) at (0,0) {SilverSense};
+\foreach \i/\name/\x in {1/{F01--F03\\ Room environment}/-7.5, 2/{F04\\ Medicine}/-4.5, 3/{F05\\ Bathroom}/-1.5, 4/{F06\\ SOS}/1.5, 5/{F08--F10\\ Local control}/4.5, 6/{F11, F13\\ Insight}/7.5}
+  \node[feat] (f\i) at (\x,-1.6) {\name};
+\foreach \i in {1,...,6} \draw[edge] (r.south) -- ++(0,-0.4) -| (f\i.north);
+
+\node[stp, below=3mm of f1] (a1) {\textbf{Acquire}: DHT20, light ADC, PIR every 10~s / on change};
+\node[stp, below=1.5mm of a1] (b1) {\textbf{Process}: EMA filter; rule chain compares with \code{temp_warm}, \code{temp_hot}, \code{light_night}};
+\node[stp, below=1.5mm of b1] (c1) {\textbf{Act}: RPC fan PWM; RPC relay CH1/CH2 via gateway; alarm};
+
+\node[stp, below=3mm of f2] (a2) {\textbf{Schedule}: gateway virtual clock 07:00, 12:00, 19:00};
+\node[stp, below=1.5mm of a2] (b2) {\textbf{Act}: RPC LCD ``Uong thuoc'' + yellow light};
+\node[stp, below=1.5mm of b2] (c2) {\textbf{Acquire}: IR button A $\rightarrow$ \code{pill_taken}; else 30 min $\rightarrow$ \code{pill_missed} alarm};
+
+\node[stp, below=3mm of f3] (a3) {\textbf{Acquire}: ultrasonic 4~Hz, EMA, 2-sample debounce};
+\node[stp, below=1.5mm of a3] (b3) {\textbf{Transmit}: \code{bathroom_occupied} on change};
+\node[stp, below=1.5mm of b3] (c3) {\textbf{Process}: gateway timer $>$ 20 min $\rightarrow$ CRITICAL alarm, red light};
+
+\node[stp, below=3mm of f4] (a4) {\textbf{Acquire}: IR button C (NEC code 0x47)};
+\node[stp, below=1.5mm of a4] (b4) {\textbf{Process}: rule chain filter \code{sos}};
+\node[stp, below=1.5mm of b4] (c4) {\textbf{Act}: CRITICAL alarm + Telegram, repeat press = ``SOS AGAIN''};
+
+\node[stp, below=3mm of f5] (a5) {\textbf{Display}: SoftAP page, gateway web UI, CoreIOT dashboard};
+\node[stp, below=1.5mm of a5] (b5) {\textbf{Transmit}: JSON line over USB + ESP-NOW (no Internet)};
+\node[stp, below=1.5mm of b5] (c5) {\textbf{Act}: relay CH1/CH2; state reported back to all three UIs};
+
+\node[stp, below=3mm of f6] (a6) {\textbf{Store}: daily log on gateway (wake-up, bathroom, motion/hour)};
+\node[stp, below=1.5mm of a6] (b6) {\textbf{Process}: z-score vs baseline; LLM over today's summary};
+\node[stp, below=1.5mm of b6] (c6) {\textbf{Act}: \code{anomaly_*} telemetry, AI alarm, Telegram answer};
+\end{tikzpicture}}
+\caption{Functional decomposition of the main features}
+\label{fig:decomposition}
+\end{figure}
+
+\section{Feature Layers}
+\label{sec:layers}
+
+\subsection{Sensor Layer}
+\label{sub:layer-sensor}
+
+\textbf{Requirements.} Sense the room without a camera or a wearable: temperature and humidity for heat, light level for the night light, movement for activity and wake-up, presence at the bathroom door, and two buttons the person can press.
+
+\textbf{Choice.} We used the OhStem modules that come with the YoloUNO kit~\cite{ohstem_yolouno}, because they plug into the board's colour-coded ports without soldering (Table~\ref{tab:sensors}). The course list offers three sensor elements (T01 I2C on Tasmota, T02 Modbus RS485, T03 BLE). We claimed none of them: the kit has no RS485 or BLE sensor, and running Tasmota would have replaced the firmware we need for OTA and RPC. The DHT20 still uses I2C, but read by our own firmware.
+
+{\tablefont
+\begin{table}[H]
+\caption{Sensors on the room node}
+\label{tab:sensors}
+\begin{tabularx}{\textwidth}{|P{3cm}|P{2.4cm}|P{2.4cm}|L|}
+\hline
+\thc{Sensor} & \thc{Quantity} & \thc{Interface} & \thc{Sampling and processing} \\ \hline
+DHT20 & Temperature, humidity & I2C, address 0x38 & Read every 10~s; temperature smoothed with an exponential moving average ($\alpha = 0.3$) \\ \hline
+Light sensor & Light level & Analog, ADC1 (GPIO1) & Every 10~s; raw 474 (covered) to 4095 (torch) mapped to 0--100\,\% \\ \hline
+PIR & Motion & Digital (GPIO10) & Polled every loop; 60~s warm-up, 100~ms debounce; sent on change \\ \hline
+Ultrasonic HC-SR04 type & Distance to door & Digital trig/echo (GPIO6/7) & Every 250~ms; EMA $\alpha = 0.4$; ``occupied'' needs 2 samples in a row below \code{bathroom_presence_cm} (50~cm) \\ \hline
+IR receiver + remote & Button A, button C & Digital (GPIO18), NEC & Decoded on arrival; only codes from the kit remote (address 0x0) accepted \\ \hline
+\end{tabularx}
+\end{table}}
+
+\subsection{Communication Layer}
+\label{sub:layer-comm}
+
+\textbf{Requirements.} Reach CoreIOT from the room; reach the relay board from the gateway without depending on the router; keep relay control working when the Internet is down.
+
+\textbf{Options and choice.}
+\begin{itemize}
+  \item \emph{Room node to CoreIOT}: MQTT over Wi-Fi with the ThingsBoard Arduino SDK~\cite{tb_arduino_sdk}. One library handles telemetry, shared attributes, RPC and OTA, and it is what the course OTA sample uses.
+  \item \emph{Gateway to relay board}: we compared Wi-Fi to the same router, BLE and ESP-NOW. Router Wi-Fi ties the relay board to the Internet setup of the house. BLE needs pairing and a BLE stack on the laptop. ESP-NOW~\cite{espnow} sends up to 250-byte frames directly between ESP32 boards with a MAC-layer acknowledgement, needs no router and no pairing, and has a latency of a few milliseconds. We chose ESP-NOW on a fixed channel 1 (T06).
+  \item \emph{Gateway to CoreIOT}: ThingsBoard Gateway MQTT API~\cite{tb_gateway_api}, so one MQTT connection carries the gateway's own data and its child devices (T15).
+\end{itemize}
+
+\textbf{Message formats.} Device telemetry goes to \code{v1/devices/me/telemetry} as a flat JSON object, for example \code{{"temperature":27.4,"humidity":58.1,"light":63}}. Commands arrive on \code{v1/devices/me/rpc/request/<id>} as \code{{"method":"setStatus","params":{"color":"yellow"}}}, and the device must answer on \code{v1/devices/me/rpc/response/<id>}; otherwise the dashboard widget times out. Between the gateway, bridge and actuator every message is one line of JSON (at most 200 bytes), and the same line is carried unchanged as the ESP-NOW payload:
+
+\begin{lstlisting}[language=json]
+{"dev":"actuator","type":"rpc","id":12,"method":"setCeilingFan","params":{"on":true}}
+{"dev":"actuator","type":"rpc_resp","id":12,"data":{"ceiling_fan":true}}
+{"dev":"actuator","type":"telemetry","data":{"ceiling_fan":true,"night_light":false}}
+{"dev":"bridge","type":"log","msg":"espnow tx_ok=120 tx_fail=2"}
+\end{lstlisting}
+
+Because the format is identical with or without the bridge, the actuator node can also be plugged straight into the laptop by USB. This was our fallback in case ESP-NOW failed at the lab; it was not needed in the end. The full key and RPC list is in Appendix~\ref{app:contract}.
+
+\subsection{IoT Gateway Layer}
+\label{sub:layer-gateway}
+
+\textbf{Requirements.} Aggregate data from local devices and send it to CoreIOT (T08); receive commands and pass them down; give a local caregiver a monitoring and control page (T10); appear on CoreIOT as a gateway with its own child devices (T15).
+
+\textbf{Options.} A Raspberry Pi or the official ThingsBoard IoT Gateway would also work. We wrote our own gateway in Python on the laptop: it runs on any PC, it is easy to test with simulators before the hardware is available, and the same process can host the scheduler, the AI and the Telegram bot. The gateway talks to the bridge through an abstract transport (\code{serial:COM17} or \code{tcp:localhost:7000}), so a Python simulator of the relay board can stand in for the real one.
+
+\textbf{Reading the room node.} The room node connects directly to CoreIOT, so the gateway reads its events through the CoreIOT REST API (login with a tenant account, then read the history of \code{motion}, \code{bathroom_occupied} and \code{pill_taken} every second) and sends it RPCs through REST. We read the history instead of the latest value so that a short motion pulse between two polls is not lost.
+
+\subsection{Artificial Intelligence Layer}
+\label{sub:layer-ai}
+
+\textbf{Task.} Anomaly detection on daily routine: is today's wake-up time, longest bathroom visit or level of movement far from what is normal \emph{for this person}? A fixed rule such as ``alarm if not up by 08:00'' treats everyone the same; a person who always gets up at 05:30 would be in trouble for hours before it fires.
+
+\textbf{Where it runs.} On the gateway (T09). It needs a full day of history, which a microcontroller would not keep, and the result goes to CoreIOT as telemetry of \code{ss-gateway}. We did not do TinyML (T04, T05): it would only add a second model on the board, and the time was better spent on the integration.
+
+\textbf{Model choice.} We compared a per-person statistical baseline with a z-score threshold against Isolation Forest. Both detect outliers~\cite{chandola2009anomaly}. We chose the z-score baseline because every alert can be explained in one sentence a family member understands: ``Grandma usually gets up at 06:27 $\pm$ 11 min; today z = 4.1''. Isolation Forest gives a score with no such explanation, and with one month of training data it has little advantage.
+
+\textbf{Inputs and outputs.} Input: the gateway's daily log (first motion after 04:00, bathroom visits with duration, motion count per hour). Output: \code{anomaly_score} (largest z), \code{anomaly_type} (\code{late_wakeup}, \code{long_bathroom}, \code{low_activity} or \code{none}) and a readable \code{anomaly_info}.
+
+\subsection{Application Layer and CoreIOT Platform}
+\label{sub:layer-app}
+
+\begin{itemize}
+  \item \textbf{Device profiles and dashboard (T11).} Three profiles (\code{ss-room}, \code{ss-gateway}, \code{ss-actuator}) carry the rule chain and the OTA package of each device type, so a room-node firmware can never be pushed to the C3 relay board. The dashboard uses an entity alias, so copying it for another home only means pointing the alias at other devices.
+  \item \textbf{Rule chains (T12).} \emph{SilverSense Room} handles heat, night light, SOS and the offline check; \emph{SilverSense Gateway} turns the gateway's time-based events and AI results into alarms~\cite{tb_rule_engine}.
+  \item \textbf{Notifications (T13).} The CoreIOT notification centre has no Telegram channel, so the rule chains call the Telegram Bot API~\cite{telegram_bot_api} directly with a REST API Call node.
+  \item \textbf{OTA (T14).} Firmware packages uploaded to CoreIOT and assigned to \code{ss-room-node}; the device downloads them in 4~KB chunks~\cite{tb_ota}.
+  \item \textbf{Virtual assistant (N01).} A Telegram bot on the gateway answers questions using Google Gemini~\cite{gemini_api}, grounded on today's summary only.
+\end{itemize}
+
+\section{Feature -- Technology Element Mapping}
+\label{sec:mapping}
+
+{\tablefont
+\begin{longtable}{|Q{1.5cm}|p{5.0cm}|P{2.7cm}|P{5cm}|}
+\caption{Mapping of features to technology elements}\label{tab:mapping}\\
+\hline
+\thc{Feature} & \thc{Short description} & \thc{Technology codes} & \thc{Device / Component} \\ \hline
+\endfirsthead
+\hline
+\thc{Feature} & \thc{Short description} & \thc{Technology codes} & \thc{Device / Component} \\ \hline
+\endhead
+F01 & Room readings on dashboard & T11 & Room node $\rightarrow$ CoreIOT \\ \hline
+F02 & Two-level heat response & T12, T13, T15 & Room node $\rightarrow$ rule chain $\rightarrow$ room node fan / gateway $\rightarrow$ ESP-NOW $\rightarrow$ relay CH1 \\ \hline
+F03 & Automatic night light & T12, T15, T06 & Rule chain $\rightarrow$ gateway $\rightarrow$ relay CH2 \\ \hline
+F04 & Medicine reminder & T08, T12, T13 & Gateway scheduler $\rightarrow$ room node; Gateway rule chain \\ \hline
+F05 & Bathroom safety & T08, T13 & Room node $\rightarrow$ gateway scheduler $\rightarrow$ alarm \\ \hline
+F06 & SOS & T12, T13 & Room node $\rightarrow$ rule chain $\rightarrow$ Telegram \\ \hline
+F07 & Family dashboard, remote control & T11 & CoreIOT dashboard, public link \\ \hline
+F08 & Local control without Internet & T07 & Actuator node SoftAP web server, buttons \\ \hline
+F09 & Local gateway, child device & T08, T15, T06 & PC gateway, bridge node, actuator node \\ \hline
+F10 & Caregiver UI and demo panel & T10 & PC gateway (Flask) \\ \hline
+F11 & AI routine check & T09 & PC gateway $\rightarrow$ \code{ss-gateway} telemetry $\rightarrow$ alarm \\ \hline
+F12 & OTA update & T14 & CoreIOT OTA $\rightarrow$ room node \\ \hline
+F13 & Telegram LLM assistant & N01 & PC gateway, Telegram, Gemini \\ \hline
+\end{longtable}}
+
+Every claimed element serves at least one feature: T06 (F03, F09), T07 (F08), T08 (F04, F05, F09), T09 (F11), T10 (F10), T11 (F01, F07), T12 (F02, F03, F04, F06), T13 (F02, F04--F06), T14 (F12), T15 (F02, F03, F09), N01 (F13).
+
+\section{New Technologies}
+\label{sec:newtech}
+
+A few technologies outside the T/N list are part of the system. None of them is claimed for points; they are listed so the reader knows where they come from.
+
+\begin{itemize}
+  \item \textbf{Telegram Bot API}~\cite{telegram_bot_api}. Used for alarm messages (called from the rule chains) and for the assistant. The bot uses long polling: it asks Telegram for new messages and waits up to 30~s, so it works behind the university NAT without a public address or webhook. The bot token and chat id are stored as server attributes on CoreIOT, so the exported rule-chain JSON on GitHub contains only \code{${ss_telegram_token}}.
+  \item \textbf{ESP32-C6 with the pioarduino platform}~\cite{pioarduino}. The bridge board turned out to carry an ESP32-C6. The official PlatformIO \code{espressif32} platform (Arduino core 2.x) does not support it, so the bridge firmware is built with pioarduino (Arduino core 3.x).
+  \item \textbf{Virtual clock and scripted scenes.} A test technique, not a product feature: the gateway runs its scheduler on a clock that can go 60 or 120 times faster and can jump to a given time. Section~\ref{sub:gw-sched} explains how it works and Chapter~\ref{ch:testing} states where it was used.
+  \item \textbf{GitHub Actions} for continuous integration: every push runs the Python tests, builds the three firmware projects and scans the history for leaked secrets with gitleaks (Section~\ref{sec:ci}).
+\end{itemize}
+
+\section{Hardware List}
+\label{sec:hardware}
+
+{\tablefont
+\begin{longtable}{|Q{0.8cm}|P{4.6cm}|P{2.8cm}|Q{0.8cm}|P{5.2cm}|}
+\caption{Hardware list}\label{tab:hardware}\\
+\hline
+\thc{No.} & \thc{Device / Component} & \thc{Interface} & \thc{Qty} & \thc{Role in the system} \\ \hline
+\endfirsthead
+\hline
+\thc{No.} & \thc{Device / Component} & \thc{Interface} & \thc{Qty} & \thc{Role in the system} \\ \hline
+\endhead
+1 & YoloUNO (ESP32-S3-WROOM-1 N16R8, 16~MB flash, 8~MB PSRAM) & Wi-Fi, USB-C & 1 & Room node \\ \hline
+2 & YD-ESP32-C3-4IN4OUT relay board (ESP32-C3, 4 relays, 4 buttons) & ESP-NOW, SoftAP & 1 & Actuator node \\ \hline
+3 & QSZNTEC relay board (ESP32-C6); relays not used & ESP-NOW, USB-C & 1 & Bridge node \\ \hline
+4 & Laptop (Windows 11, Python 3.12) & USB, Wi-Fi & 1 & Gateway \\ \hline
+5 & DHT20 temperature and humidity module & I2C 0x38 & 1 & Room node sensor \\ \hline
+6 & LCD 16x2 with I2C backpack & I2C 0x21 & 1 & Messages and virtual clock \\ \hline
+7 & Light sensor module & Analog & 1 & Room node sensor \\ \hline
+8 & PIR motion sensor module & Digital & 1 & Room node sensor \\ \hline
+9 & Ultrasonic distance module & Digital (2 pins) & 1 & Bathroom presence \\ \hline
+10 & IR receiver + NEC remote & Digital & 1 & Buttons A (pill taken), C (SOS) \\ \hline
+11 & Mini fan module & PWM & 1 & Bedside fan \\ \hline
+12 & Servo (pill box) & PWM 50~Hz & 1 & Pill box hatch (broke before filming, see Section~\ref{sub:fw-room}) \\ \hline
+13 & On-board NeoPixel (GPIO45) & -- & 1 & Status light \\ \hline
+14 & Phone with 2.4~GHz WPA2 hotspot & Wi-Fi & 1 & Internet for room node and laptop \\ \hline
+\end{longtable}}
