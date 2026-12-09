@@ -4,20 +4,20 @@
 \section{Problem Statement}
 \label{sec:problem}
 
-More people are growing old, and many of them live on their own. The World Health Organization expects one person in six worldwide to be 60 or older by 2030, and the number of people aged 60 and above to reach 2.1 billion by 2050~\cite{who_ageing}. In Vietnam the picture is familiar to most students: grandparents stay in the family house in the home town while their children work in Ho Chi Minh City or abroad, and the only daily contact is a phone call.
+The World Health Organization projects that one in six people will be aged 60 years or older by 2030 and that this group will reach 2.1 billion people by 2050~\cite{who_ageing}. SilverSense addresses the monitoring needs of families who support an older adult living independently. The prototype uses measurements of the living area and resident actions to identify events that may warrant a check.
 
-Three everyday risks worry those families the most.
+The prototype addresses three monitoring needs.
 \begin{itemize}
-  \item \textbf{Falls and accidents at home.} Falls are the second leading cause of unintentional injury deaths, and adults over 60 suffer the most fatal falls~\cite{who_falls}. Many falls happen in the bathroom, where an older person can stay on the floor for a long time before anyone notices.
-  \item \textbf{Missed medicine.} Older people often take several drugs at fixed times. WHO reports that only about half of patients with chronic diseases in developed countries take their long-term medication as prescribed~\cite{who_adherence}.
-  \item \textbf{A quiet change in routine.} Getting up two hours later than usual, or barely moving all afternoon, can be an early sign of illness. A relative who calls once in the evening will not see it.
+  \item \textbf{Delayed awareness of incidents.} Falls are a leading cause of unintentional injury deaths~\cite{who_falls}. The prototype detects prolonged presence near the bathroom sensor and reports SOS requests so that relatives can decide whether to contact the resident.
+  \item \textbf{Medication reminders.} A WHO report estimated that adherence to treatment for chronic disease averaged approximately 50 percent in developed countries~\cite{who_adherence}. SilverSense records a resident acknowledgement of a reminder. The acknowledgement does not verify ingestion.
+  \item \textbf{Changes in routine.} Later activity or reduced movement can warrant a check by a family member. The gateway flags deviations from an illustrative baseline for review.
 \end{itemize}
 
-The common answers have clear drawbacks. Cameras catch everything but most older people do not want to be filmed at home. Wearable alarm buttons and watches only work if the person remembers to wear and charge them, and they do nothing when the person cannot press the button. Hiring a carer full time is expensive.
+Cameras can reveal extensive information about activities in a private space. Wearable devices require regular use, and devices with manual alarms require the resident to activate them. SilverSense collects the ambient measurements and event inputs needed for its monitoring functions.
 
 \textbf{Target users and their needs.}
 \begin{itemize}
-  \item \emph{The older person} (``Grandma'' in this report) should not have to learn anything new. She sees a small screen and a coloured light, and she uses a TV-style remote with two meaningful buttons: \emph{A} for ``I took my pills'' and \emph{C} for ``help''.
+  \item \emph{The older person} (``Grandma'' in this report) should not have to learn anything new. She sees a small screen and a coloured light, and she uses a handheld remote with two meaningful buttons: \emph{A} for ``I took my pills'' and \emph{C} for ``help''.
   \item \emph{Family members far away} want to know, without calling, whether today is a normal day. They want an alert on their phone when something is wrong, and they want to ask a simple question such as ``How is Grandma today?''.
   \item \emph{A carer or neighbour on site} needs to switch the fan or the night light and check the room even when the Internet is down.
 \end{itemize}
@@ -29,9 +29,9 @@ Table~\ref{tab:related} compares SilverSense with three groups of existing solut
 
 \textbf{Wearable alarm buttons and smart watches.} Personal emergency response systems give the user a pendant or wrist button that calls a monitoring centre. Rashidi and Mihailidis~\cite{rashidi2013survey} review these tools and note that they depend on the user wearing the device and being conscious enough to press it.
 
-\textbf{Ambient sensor smart homes.} The CASAS ``smart home in a box''~\cite{cook2013casas} installs motion and door sensors in a home and learns the resident's activities from the sensor stream. It avoids cameras and wearables, which is the same choice we made. CASAS is a research kit aimed at activity recognition; it has no medicine reminder, no family dashboard and no local control of appliances.
+\textbf{Ambient sensing in homes.} CASAS uses sensors such as motion and door sensors to recognise activities in a home~\cite{cook2013casas}. The cited study focuses on activity recognition and usability. SilverSense applies ambient sensing to monitoring room conditions, issuing medication reminders and controlling appliances.
 
-\textbf{ThingsBoard ``Assisted living'' solution template.} ThingsBoard, the platform CoreIOT is built on, ships a ready-made template for nursing homes~\cite{tb_assisted_living}. Residents wear BLE or LoRa bracelets that report vital signs, location and an SOS button to dashboards for staff. It targets a care facility with staff on duty, and it relies on wearables. This template is also not available on the CoreIOT server used in the course.
+\textbf{ThingsBoard assisted living template.} The published solution describes monitoring workflows for care facilities and supports gateways for BLE and LoRa devices. The vendor also describes local processing through ThingsBoard Edge~\cite{tb_assisted_living}. SilverSense implemented a separate configuration on the course CoreIOT deployment.
 
 {\tablefont
 \begin{table}[H]
@@ -40,29 +40,29 @@ Table~\ref{tab:related} compares SilverSense with three groups of existing solut
 \begin{tabularx}{\textwidth}{|P{3.6cm}|C|C|C|C|}
 \hline
 \thc{Property} & \thc{Wearable alarm} & \thc{CASAS} & \thc{TB Assisted living} & \thc{SilverSense} \\ \hline
-Camera or microphone & No & No & No & No \\ \hline
-Must be worn & Yes & No & Yes (bracelet) & No \\ \hline
+Sensing approach & Wearable button & Ambient motion and door sensors & Sensors via gateways & Ambient sensors and remote input \\ \hline
+Must be worn & Yes & No & Depends on sensor & No \\ \hline
 Setting & Home & Home & Nursing home & Home \\ \hline
-Medicine reminder & No & No & No & Yes \\ \hline
-Learns the person's routine & No & Yes & No & Yes (z-score) \\ \hline
-Family alerts on phone & Call centre & No & Staff dashboard & Telegram \\ \hline
-Works without Internet & Partly & Yes & No & Local control yes \\ \hline
+Medicine reminder & Varies by system & Not reported & Not reported & Yes \\ \hline
+Routine analysis & Not reported & Activity recognition & Not reported & Standard score baseline \\ \hline
+Notification interface & Monitoring centre & Not reported & Staff dashboard & Telegram \\ \hline
+Works without Internet & Varies by system & Local sensing & With ThingsBoard Edge & Local relay control \\ \hline
 \end{tabularx}
 \end{table}}
 
-\textbf{The gap.} None of these covers a single older person in a private home with cheap ambient sensors, a medicine reminder, local control that survives an Internet outage and a family-facing summary. SilverSense aims at that combination, and it does so without a camera, a microphone or anything to wear.
+\textbf{Design focus.} SilverSense combines ambient sensing, reminders, local control of appliances and a summary for family members. Table~\ref{tab:related} compares the functions described by the cited examples.
 
 \section{Project Objectives}
 \label{sec:objectives}
 
-\textbf{Overall objective.} Build a working prototype that answers four questions for the family every day: Is today a normal day? Has Grandma taken her pills? Has anything bad happened (a long stay in the bathroom, an SOS)? Is the room safe (too hot, too dark at night)?
+\textbf{Overall objective.} Develop a prototype to report room conditions, record acknowledgements of medication reminders and notify family members about selected events and deviations in routine.
 
 \textbf{Specific, measurable objectives} (checked in Chapter~\ref{ch:testing}):
 \begin{enumerate}[label=O\arabic*.]
-  \item Three ESP32 boards and one PC gateway working together: a sensor node connected directly to CoreIOT, and a relay node reached through the gateway over ESP-NOW.
+  \item Three ESP32 boards and one PC gateway working together: a sensor node connected directly to CoreIOT, and a relay node reached through the gateway over ESP NOW.
   \item Room telemetry (temperature, humidity, light) on the dashboard every 10~s; motion, bathroom and button events sent as soon as they change.
   \item A command from the dashboard reaches a device and is confirmed in less than 3~s.
-  \item An SOS or a high-temperature alarm reaches the family's Telegram in less than 10~s.
+  \item An SOS or high temperature alarm reaches the family's Telegram in less than 10~s.
   \item The relays can still be switched locally (web page, buttons, gateway UI) with the Internet down.
   \item The routine anomaly detector reaches recall $\geq 0.8$ and precision $\geq 0.7$ on a labelled test set.
   \item The room node can be updated from version 1.0 to 1.1 over the air from CoreIOT, with no cable.
@@ -71,10 +71,10 @@ Works without Internet & Partly & Yes & No & Local control yes \\ \hline
 \section{Proposed System Features}
 \label{sec:features}
 
-Table~\ref{tab:features} lists every feature. The F-codes are used in the rest of the report, in the source code comments and in the demo video.
+Table~\ref{tab:features} lists every feature. The report uses the feature codes to trace design and testing.
 
 {\tablefont
-\begin{longtable}{|Q{1.1cm}|p{8.4cm}|P{3.4cm}|Q{1.9cm}|}
+\begin{longtable}{|Q{1.1cm}|P{8.25cm}|P{3.4cm}|Q{1.9cm}|}
 \caption{List of system features}\label{tab:features}\\
 \hline
 \thc{Code} & \thc{Feature description} & \thc{Implementing device} & \thc{Priority} \\ \hline
@@ -83,16 +83,16 @@ Table~\ref{tab:features} lists every feature. The F-codes are used in the rest o
 \thc{Code} & \thc{Feature description} & \thc{Implementing device} & \thc{Priority} \\ \hline
 \endhead
 F01 & Measure temperature, humidity and light every 10~s and show them on the CoreIOT dashboard. & Room node & Required \\ \hline
-F02 & Two-level heat response: above \code{temp_warm} (default 30~\si{\celsius}) the bedside mini fan starts; above \code{temp_hot} (default 33~\si{\celsius}) the ceiling-fan relay switches on, a \emph{High temperature} alarm is raised and the family is told on Telegram. Both switch off again when the room cools down. & Room node, actuator node, rule chain & Required \\ \hline
-F03 & Automatic night light: when light is below \code{light_night} (20\,\%) and there is motion, the night-light relay turns on; it turns off when the room is bright again. & Room node, actuator node, rule chain & Required \\ \hline
+F02 & Two stage heat response: above \code{temp_warm} (default 30~\si{\celsius}) the bedside mini fan starts; above \code{temp_hot} (default 33~\si{\celsius}) the ceiling fan relay switches on, a \emph{High temperature} alarm is raised and the family is told on Telegram. Both switch off again when the room cools down. & Room node, actuator node, rule chain & Required \\ \hline
+F03 & Automatic night light: when light is below \code{light_night} (20\,\%) and there is motion, the night light relay turns on; it turns off when the room is bright again. & Room node, actuator node, rule chain & Required \\ \hline
 F04 & Medicine reminder at 07:00, 12:00 and 19:00: the LCD shows ``Uong thuoc'' and the status light turns yellow; button \emph{A} confirms the dose (light turns green). If nobody confirms within 30~min, a \emph{Pill missed} alarm is sent. & Room node, gateway & Required \\ \hline
 F05 & Bathroom safety: the ultrasonic sensor at the bathroom door detects presence; a stay longer than \code{bathroom_limit_min} (20~min) raises a CRITICAL \emph{Long bathroom stay} alarm. & Room node, gateway & Required \\ \hline
 F06 & SOS: button \emph{C} on the remote raises a CRITICAL alarm and a Telegram message; pressing again sends ``SOS AGAIN''. & Room node, rule chain & Required \\ \hline
-F07 & Family dashboard on CoreIOT (public link, no login): live readings, home status, alarms and remote control of the fan, lights and LCD. & CoreIOT & Required \\ \hline
-F08 & Local control without Internet: a web page served by the relay board over its own Wi-Fi, plus four push buttons on the board. & Actuator node & Required \\ \hline
+F07 & Family dashboard on CoreIOT displays room readings, state and alarms. The control widgets send commands to the fan, lights and LCD. & CoreIOT & Required \\ \hline
+F08 & Local control without Internet: a web page served by the relay board over its own WiFi, plus four push buttons on the board. & Actuator node & Required \\ \hline
 F09 & Local gateway: carries data and commands between the actuator node and CoreIOT; the actuator node is a child device of the gateway on CoreIOT. & Gateway, bridge node & Required \\ \hline
 F10 & Caregiver web UI on the gateway with a demo panel (time scale, jump to a time, scripted scenes). & Gateway & Required \\ \hline
-F11 & AI routine check: detect a late wake-up, a long bathroom visit or low activity compared with Grandma's own baseline and send the result to CoreIOT. & Gateway & Extension \\ \hline
+F11 & AI routine check: detect a late waking, a long bathroom visit or low activity compared with Grandma's own baseline and send the result to CoreIOT. & Gateway & Extension \\ \hline
 F12 & Update the room node firmware over the air from CoreIOT. & Room node, CoreIOT & Required \\ \hline
 F13 & Telegram assistant: the family asks ``How is Grandma today?'' and an LLM answers from today's data only. & Gateway & Extension \\ \hline
 \end{longtable}}
@@ -100,14 +100,14 @@ F13 & Telegram assistant: the family asks ``How is Grandma today?'' and an LLM a
 \section{Scope and Limitations}
 \label{sec:scope}
 
-\textbf{In scope.} One room of a house, rebuilt as a cardboard model in the lab. Three ESP32 boards, one laptop as gateway, the course CoreIOT server, a Telegram group for the family. Relays switch low-voltage DC loads only; their state is shown by the relay LEDs.
+\textbf{In scope.} One room of a house, rebuilt as a cardboard model in the lab. Three ESP32 boards, one laptop as gateway, the course CoreIOT server, a Telegram group for the family. Relays switch low voltage DC loads only; their state is shown by the relay LEDs.
 
 \textbf{Out of scope.}
 \begin{itemize}
   \item SilverSense is a student prototype, \textbf{not a medical device}. It does not measure vital signs and gives no medical advice.
   \item The AI model is trained on synthetic data (Section~\ref{sub:ai-data}); it has not been validated on a real person.
-  \item Time-based features are demonstrated with a virtual clock that runs up to 120 times faster than real time (Section~\ref{sub:gw-sched}). Instant features (heat, SOS, RPC, OTA, local control) always run in real time.
-  \item No battery power, no enclosure, no 220~V wiring, no multi-room or multi-resident support.
+  \item Time dependent features are demonstrated with a virtual clock that runs up to 120 times faster than real time (Section~\ref{sub:gw-sched}). Instant features (heat, SOS, RPC, OTA, local control) always run in real time.
+  \item No battery power, no enclosure, no 220~V wiring, no multiple rooms or multiple residents support.
   \item The caregiver web UI has no login, so it listens only on the gateway itself (\code{127.0.0.1}) by default.
 \end{itemize}
 

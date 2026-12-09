@@ -1,7 +1,7 @@
 \chapter{Source Code User Guide}
 \label{ch:guide}
 
-This chapter matches the \code{README.md} of the repository. Commands are for Windows PowerShell; on Linux or macOS replace \code{COM17} with \code{/dev/ttyACM0} or similar.
+This guide is based on repository commit \texttt{6538da4} and the \code{README.md} of the repository. Commands are for Windows PowerShell; on Linux or macOS replace \code{COM17} with \code{/dev/ttyACM0} or similar.
 
 \section{Repository Link and Directory Structure}
 \label{sec:repo}
@@ -30,7 +30,7 @@ silversense-iot/
 \section{Environment Requirements}
 \label{sec:requirements}
 
-\textbf{Hardware.} YoloUNO with the OhStem modules of Table~\ref{tab:pins}; YD-ESP32-C3-4IN4OUT relay board with a 5--12~V DC adapter; QSZNTEC ESP32-C6 board; a PC with two free USB ports; a 2.4~GHz WPA2 Wi-Fi network or phone hotspot.
+\textbf{Hardware.} YoloUNO with the OhStem modules of Table~\ref{tab:pins}; YD-ESP32-C3-4IN4OUT relay board with a DC supply rated for the board; QSZNTEC ESP32-C6 board; a PC with two free USB ports; a 2.4~GHz WPA2 WiFi network or phone hotspot.
 
 \textbf{Software.}
 \begin{itemize}
@@ -57,8 +57,8 @@ copy gateway\.env.example gateway\.env
 copy firmware\room-node\include\secrets.example.h firmware\room-node\include\secrets.h
 copy firmware\actuator-node\include\secrets.example.h firmware\actuator-node\include\secrets.h
 \end{lstlisting}
-  In \code{gateway/.env} set \code{GATEWAY_TOKEN}, the CoreIOT login used for REST, \code{ROOM_NODE_DEVICE_ID}, \code{TRANSPORT=serial:COMx} (the bridge port), \code{TELEGRAM_BOT_TOKEN}, \code{TELEGRAM_CHAT_ID} and optionally \code{LLM_API_KEY}. In the room-node \code{secrets.h} set the Wi-Fi name and password and the \code{ss-room-node} token; in the actuator \code{secrets.h} set the SoftAP name and password.
-  \item \textbf{ESP-NOW peers.} Flash the actuator and the bridge once and read the MAC address each prints at boot. Write the bridge MAC into \code{firmware/actuator-node/include/config.h} and the actuator MAC into \code{firmware/bridge-node/include/config.h}, then flash both again.
+  In \code{gateway/.env} set \code{GATEWAY_TOKEN}, the CoreIOT login used for REST, \code{ROOM_NODE_DEVICE_ID}, \code{TRANSPORT=serial:COMx} (the bridge port), \code{TELEGRAM_BOT_TOKEN}, \code{TELEGRAM_CHAT_ID} and optionally \code{LLM_API_KEY}. In the room node \code{secrets.h} set the WiFi name and password and the \code{ss-room-node} token; in the actuator \code{secrets.h} set the SoftAP name and password.
+  \item \textbf{ESP NOW peers.} Flash the actuator and the bridge once and read the MAC address each prints at boot. Write the bridge MAC into \code{firmware/actuator-node/include/config.h} and the actuator MAC into \code{firmware/bridge-node/include/config.h}, then flash both again.
   \item \textbf{Telegram.} Press \emph{Start} in the bot (or add it to the family group), then run \code{python gateway/telegram_setup.py}. It checks the bot, finds the chat id, sends a test message and stores token and chat id as server attributes on CoreIOT, where the rule chains read them.
   \item \textbf{Rule chains, alarms and dashboard.} In CoreIOT, \emph{Rule chains} $\rightarrow$ \emph{Import}, select \code{coreiot/rulechain_silversense_room.json} and set it as the default rule chain of profile \code{ss-room}. Then run:
 \begin{lstlisting}
@@ -78,11 +78,11 @@ pio run -d firmware/room-node -e yolo_uno -t upload --upload-port COM18
 pio run -d firmware/actuator-node -e esp32c3 -t upload --upload-port COMx
 pio run -d firmware/bridge-node -e esp32c6 -t upload --upload-port COM17
 \end{lstlisting}
-For OTA, build version 1.1 with \code{pio run -d firmware/room-node -e yolo_uno_ota_1_1}, upload \code{.pio/build/yolo_uno_ota_1_1/firmware.bin} in CoreIOT \emph{OTA updates} as title ``SilverSense Room Node'', version 1.1, profile \code{ss-room}, and assign it to \code{ss-room-node}.
+For OTA, build version 1.1 with \code{pio run -d firmware/room-node -e yolo_uno_ota_1_1}, upload \code{firmware/room-node/.pio/build/yolo_uno_ota_1_1/firmware.bin} in CoreIOT \emph{OTA updates} as title ``SilverSense Room Node'', version 1.1, profile \code{ss-room}, and assign it to \code{ss-room-node}.
 
-\textbf{Power-on order.}
+\textbf{Startup sequence.}
 \begin{enumerate}
-  \item Turn on the Wi-Fi network (2.4~GHz, WPA2) and connect the laptop to it.
+  \item Turn on the WiFi network (2.4~GHz, WPA2) and connect the laptop to it.
   \item Power the actuator node from its adapter. Do not hold any of its buttons while it starts.
   \item Plug the bridge node into the laptop.
   \item Power the room node; wait one minute for the PIR to settle.
@@ -94,10 +94,10 @@ python gateway/main.py
 
 \textbf{Checks.}
 \begin{itemize}
-  \item The gateway log shows \code{connected to CoreIOT as ss-gateway}, \code{local link open: serial:COM17}, \code{child online: ss-actuator-node}, and a line \code{[bridge] espnow tx_ok=.. tx_fail=..} every 30~s. If that line stops, replug or re-flash the bridge.
+  \item The gateway log shows \code{connected to CoreIOT as ss-gateway}, \code{local link open: serial:COM17}, \code{child online: ss-actuator-node}, and a line \code{[bridge] espnow tx_ok=.. tx_fail=..} every 30~s. If that line stops, replug or flash again the bridge.
   \item \emph{Latest telemetry} of \code{ss-room-node} updates every 10~s.
   \item \code{http://localhost:5000} shows the room readings and \emph{Local control: connected}; pressing \emph{Ceiling fan} makes relay CH1 click.
-  \item A phone on the SoftAP Wi-Fi opens \code{http://192.168.4.1}.
+  \item A phone on the SoftAP WiFi opens \code{http://192.168.4.1}.
   \item Button C on the remote produces an SOS message in Telegram.
 \end{itemize}
 

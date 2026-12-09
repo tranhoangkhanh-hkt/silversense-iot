@@ -7,13 +7,13 @@
 Figure~\ref{fig:architecture} shows the whole system. We combined both connection models allowed by the project announcement.
 
 \begin{itemize}
-  \item \textbf{Direct model for the room node.} The YoloUNO board in the room talks MQTT to CoreIOT over Wi-Fi. OTA updates from CoreIOT need this direct link, and the course sample project for OTA uses it~\cite{course_repo}.
-  \item \textbf{Gateway model for the relay board.} The YD-ESP32-C3 relay board (actuator node) has no Internet connection. It talks ESP-NOW to a second ESP32 (bridge node), which is plugged into the laptop by USB. A Python program on the laptop (the gateway) represents the relay board on CoreIOT as a child device through the ThingsBoard Gateway MQTT API~\cite{tb_gateway_api}.
+  \item \textbf{Direct model for the room node.} The YoloUNO board in the room talks MQTT to CoreIOT over WiFi. OTA updates from CoreIOT need this direct link, and the course sample project for OTA uses it~\cite{course_repo}.
+  \item \textbf{Gateway model for the relay board.} The YD-ESP32-C3 relay board (actuator node) has no Internet connection. It talks ESP NOW to a second ESP32 (bridge node), which is plugged into the laptop by USB. A Python program on the laptop (the gateway) represents the relay board on CoreIOT as a child device through the ThingsBoard Gateway MQTT API~\cite{tb_gateway_api}.
 \end{itemize}
 
-We added the bridge because a laptop cannot speak ESP-NOW, and because a single ESP32 that runs ESP-NOW and Wi-Fi station mode at the same time must stay on the router's channel, which we do not control on a phone hotspot. The bridge only forwards lines between USB serial and ESP-NOW, so it never needs the Internet.
+We added the bridge because a laptop cannot speak ESP NOW, and because a single ESP32 that runs ESP NOW and WiFi station mode at the same time must stay on the router's channel, which we do not control on a phone hotspot. The bridge only forwards lines between USB serial and ESP NOW, so it never needs the Internet.
 
-The gateway also holds every rule that depends on time: medicine schedule, bathroom timer, wake-up check, AI. Firmware only reports raw readings and instant events. Keeping a single clock on the gateway let us run a virtual clock for the demo (Section~\ref{sub:gw-sched}) and kept the firmware simple.
+The gateway also holds every rule that depends on time: medicine schedule, bathroom timer, waking check, AI. Firmware only reports raw readings and instant events. Keeping a single clock on the gateway let us run a virtual clock for the demo (Section~\ref{sub:gw-sched}) and kept the firmware simple.
 
 \begin{figure}[H]
 \centering
@@ -43,7 +43,7 @@ The gateway also holds every rule that depends on time: medicine schedule, bathr
 \node[user] (tg) at (1.5,7.9) {Telegram\\ alerts + assistant};
 \node[user] (gemini) at (11.2,3.0) {Google Gemini\\ (LLM API)};
 \node[user] (carer) at (11.2,0.8) {Carer\\ \texttt{localhost:5000}};
-\node[user] (phone2) at (11.2,-5.6) {Carer phone\\ (SoftAP Wi-Fi)};
+\node[user] (phone2) at (11.2,-5.6) {Carer phone\\ (SoftAP)};
 \node[user] (grandma) at (-5.0,-2.6) {Grandma: remote A / C,\\ reads LCD + light};
 
 % room node <-> CoreIOT (direct MQTT)
@@ -111,7 +111,7 @@ Each feature splits into the same five steps: acquire, process, transmit, store 
 \node[stp, below=1.5mm of a5] (b5) {\textbf{Transmit}: JSON line over USB + ESP-NOW (no Internet)};
 \node[stp, below=1.5mm of b5] (c5) {\textbf{Act}: relay CH1/CH2; state reported back to all three UIs};
 
-\node[stp, below=3mm of f6] (a6) {\textbf{Store}: daily log on gateway (wake-up, bathroom, motion/hour)};
+\node[stp, below=3mm of f6] (a6) {\textbf{Store}: daily log on gateway (waking, bathroom, motion/hour)};
 \node[stp, below=1.5mm of a6] (b6) {\textbf{Process}: z-score vs baseline; LLM over today's summary};
 \node[stp, below=1.5mm of b6] (c6) {\textbf{Act}: \code{anomaly_*} telemetry, AI alarm, Telegram answer};
 \end{tikzpicture}}
@@ -125,9 +125,9 @@ Each feature splits into the same five steps: acquire, process, transmit, store 
 \subsection{Sensor Layer}
 \label{sub:layer-sensor}
 
-\textbf{Requirements.} Sense the room without a camera or a wearable: temperature and humidity for heat, light level for the night light, movement for activity and wake-up, presence at the bathroom door, and two buttons the person can press.
+\textbf{Requirements.} Sense the room without a camera or a wearable: temperature and humidity for heat, light level for the night light, movement for activity and waking, presence at the bathroom door, and two buttons the person can press.
 
-\textbf{Choice.} We used the OhStem modules that come with the YoloUNO kit~\cite{ohstem_yolouno}, because they plug into the board's colour-coded ports without soldering (Table~\ref{tab:sensors}). The course list offers three sensor elements (T01 I2C on Tasmota, T02 Modbus RS485, T03 BLE). We claimed none of them: the kit has no RS485 or BLE sensor, and running Tasmota would have replaced the firmware we need for OTA and RPC. The DHT20 still uses I2C, but read by our own firmware.
+\textbf{Choice.} We used the OhStem modules that come with the YoloUNO kit~\cite{ohstem_yolouno}, because they plug into the board's colour coded ports without soldering (Table~\ref{tab:sensors}). The course list offers three sensor elements (T01 I2C on Tasmota, T02 Modbus RS485, T03 BLE). We claimed none of them: the kit has no RS485 or BLE sensor, and running Tasmota would have replaced the firmware we need for OTA and RPC. The DHT20 still uses I2C, but read by our own firmware.
 
 {\tablefont
 \begin{table}[H]
@@ -138,7 +138,7 @@ Each feature splits into the same five steps: acquire, process, transmit, store 
 \thc{Sensor} & \thc{Quantity} & \thc{Interface} & \thc{Sampling and processing} \\ \hline
 DHT20 & Temperature, humidity & I2C, address 0x38 & Read every 10~s; temperature smoothed with an exponential moving average ($\alpha = 0.3$) \\ \hline
 Light sensor & Light level & Analog, ADC1 (GPIO1) & Every 10~s; raw 474 (covered) to 4095 (torch) mapped to 0--100\,\% \\ \hline
-PIR & Motion & Digital (GPIO10) & Polled every loop; 60~s warm-up, 100~ms debounce; sent on change \\ \hline
+PIR & Motion & Digital (GPIO10) & Polled every loop; 60~s settling period, 100~ms debounce; sent on change \\ \hline
 Ultrasonic HC-SR04 type & Distance to door & Digital trig/echo (GPIO6/7) & Every 250~ms; EMA $\alpha = 0.4$; ``occupied'' needs 2 samples in a row below \code{bathroom_presence_cm} (50~cm) \\ \hline
 IR receiver + remote & Button A, button C & Digital (GPIO18), NEC & Decoded on arrival; only codes from the kit remote (address 0x0) accepted \\ \hline
 \end{tabularx}
@@ -151,12 +151,12 @@ IR receiver + remote & Button A, button C & Digital (GPIO18), NEC & Decoded on a
 
 \textbf{Options and choice.}
 \begin{itemize}
-  \item \emph{Room node to CoreIOT}: MQTT over Wi-Fi with the ThingsBoard Arduino SDK~\cite{tb_arduino_sdk}. One library handles telemetry, shared attributes, RPC and OTA, and it is what the course OTA sample uses.
-  \item \emph{Gateway to relay board}: we compared Wi-Fi to the same router, BLE and ESP-NOW. Router Wi-Fi ties the relay board to the Internet setup of the house. BLE needs pairing and a BLE stack on the laptop. ESP-NOW~\cite{espnow} sends up to 250-byte frames directly between ESP32 boards with a MAC-layer acknowledgement, needs no router and no pairing, and has a latency of a few milliseconds. We chose ESP-NOW on a fixed channel 1 (T06).
+  \item \emph{Room node to CoreIOT}: MQTT over WiFi with the ThingsBoard Arduino SDK~\cite{tb_arduino_sdk}. One library handles telemetry, shared attributes, RPC and OTA, and it is what the course OTA sample uses.
+  \item \emph{Gateway to relay board}: we compared WiFi to the same router, BLE and ESP NOW. Router WiFi ties the relay board to the Internet setup of the house. BLE needs pairing and a BLE stack on the laptop. ESP NOW~\cite{espnow} allows direct communication between ESP32 boards on the same channel and reports the result of each send attempt at the MAC layer. We chose ESP NOW on a fixed channel 1 (T06).
   \item \emph{Gateway to CoreIOT}: ThingsBoard Gateway MQTT API~\cite{tb_gateway_api}, so one MQTT connection carries the gateway's own data and its child devices (T15).
 \end{itemize}
 
-\textbf{Message formats.} Device telemetry goes to \code{v1/devices/me/telemetry} as a flat JSON object, for example \code{{"temperature":27.4,"humidity":58.1,"light":63}}. Commands arrive on \code{v1/devices/me/rpc/request/<id>} as \code{{"method":"setStatus","params":{"color":"yellow"}}}, and the device must answer on \code{v1/devices/me/rpc/response/<id>}; otherwise the dashboard widget times out. Between the gateway, bridge and actuator every message is one line of JSON (at most 200 bytes), and the same line is carried unchanged as the ESP-NOW payload:
+\textbf{Message formats.} Device telemetry goes to \code{v1/devices/me/telemetry} as a flat JSON object, for example \code{{"temperature":27.4,"humidity":58.1,"light":63}}. Commands arrive on \code{v1/devices/me/rpc/request/<id>} as \code{{"method":"setStatus","params":{"color":"yellow"}}}, and the device must answer on \code{v1/devices/me/rpc/response/<id>}; otherwise the dashboard widget times out. Between the gateway, bridge and actuator every message is one line of JSON (at most 200 bytes), and the same line is carried unchanged as the ESP NOW payload:
 
 \begin{lstlisting}[language=json]
 {"dev":"actuator","type":"rpc","id":12,"method":"setCeilingFan","params":{"on":true}}
@@ -165,7 +165,7 @@ IR receiver + remote & Button A, button C & Digital (GPIO18), NEC & Decoded on a
 {"dev":"bridge","type":"log","msg":"espnow tx_ok=120 tx_fail=2"}
 \end{lstlisting}
 
-Because the format is identical with or without the bridge, the actuator node can also be plugged straight into the laptop by USB. This was our fallback in case ESP-NOW failed at the lab; it was not needed in the end. The full key and RPC list is in Appendix~\ref{app:contract}.
+Because the format is identical with or without the bridge, the actuator node can also be plugged straight into the laptop by USB. This was our fallback in case ESP NOW failed at the lab; it was not needed in the end. The full key and RPC list is in Appendix~\ref{app:contract}.
 
 \subsection{IoT Gateway Layer}
 \label{sub:layer-gateway}
@@ -179,11 +179,11 @@ Because the format is identical with or without the bridge, the actuator node ca
 \subsection{Artificial Intelligence Layer}
 \label{sub:layer-ai}
 
-\textbf{Task.} Anomaly detection on daily routine: is today's wake-up time, longest bathroom visit or level of movement far from what is normal \emph{for this person}? A fixed rule such as ``alarm if not up by 08:00'' treats everyone the same; a person who always gets up at 05:30 would be in trouble for hours before it fires.
+\textbf{Task.} Anomaly detection on daily routine: is today's waking time, longest bathroom visit or level of movement far from what is normal \emph{for this person}? A fixed rule such as ``alarm if not up by 08:00'' treats everyone the same; a person who always gets up at 05:30 would be in trouble for hours before it fires.
 
-\textbf{Where it runs.} On the gateway (T09). It needs a full day of history, which a microcontroller would not keep, and the result goes to CoreIOT as telemetry of \code{ss-gateway}. We did not do TinyML (T04, T05): it would only add a second model on the board, and the time was better spent on the integration.
+\textbf{Where it runs.} On the gateway (T09). The gateway already stores the daily history needed by the model and publishes the result as \code{ss-gateway} telemetry.
 
-\textbf{Model choice.} We compared a per-person statistical baseline with a z-score threshold against Isolation Forest. Both detect outliers~\cite{chandola2009anomaly}. We chose the z-score baseline because every alert can be explained in one sentence a family member understands: ``Grandma usually gets up at 06:27 $\pm$ 11 min; today z = 4.1''. Isolation Forest gives a score with no such explanation, and with one month of training data it has little advantage.
+\textbf{Model choice.} A statistical baseline was selected for the synthetic study because a standard score relates each deviation directly to the mean and standard deviation of the baseline. Anomaly detection methods differ in how they model normal observations~\cite{chandola2009anomaly}. A comparative assessment of other models was outside the scope of this evaluation.
 
 \textbf{Inputs and outputs.} Input: the gateway's daily log (first motion after 04:00, bathroom visits with duration, motion count per hour). Output: \code{anomaly_score} (largest z), \code{anomaly_type} (\code{late_wakeup}, \code{long_bathroom}, \code{low_activity} or \code{none}) and a readable \code{anomaly_info}.
 
@@ -191,10 +191,10 @@ Because the format is identical with or without the bridge, the actuator node ca
 \label{sub:layer-app}
 
 \begin{itemize}
-  \item \textbf{Device profiles and dashboard (T11).} Three profiles (\code{ss-room}, \code{ss-gateway}, \code{ss-actuator}) carry the rule chain and the OTA package of each device type, so a room-node firmware can never be pushed to the C3 relay board. The dashboard uses an entity alias, so copying it for another home only means pointing the alias at other devices.
-  \item \textbf{Rule chains (T12).} \emph{SilverSense Room} handles heat, night light, SOS and the offline check; \emph{SilverSense Gateway} turns the gateway's time-based events and AI results into alarms~\cite{tb_rule_engine}.
+  \item \textbf{Device profiles and dashboard (T11).} Three profiles (\code{ss-room}, \code{ss-gateway}, \code{ss-actuator}) carry the rule chain and the OTA package of each device type, so a room node firmware can never be pushed to the C3 relay board. The dashboard uses an entity alias, so copying it for another home only means pointing the alias at other devices.
+  \item \textbf{Rule chains (T12).} \emph{SilverSense Room} handles heat, night light, SOS and the offline check; \emph{SilverSense Gateway} turns the gateway's time dependent events and AI results into alarms~\cite{tb_rule_engine}.
   \item \textbf{Notifications (T13).} The CoreIOT notification centre has no Telegram channel, so the rule chains call the Telegram Bot API~\cite{telegram_bot_api} directly with a REST API Call node.
-  \item \textbf{OTA (T14).} Firmware packages uploaded to CoreIOT and assigned to \code{ss-room-node}; the device downloads them in 4~KB chunks~\cite{tb_ota}.
+  \item \textbf{OTA (T14).} Firmware packages uploaded to CoreIOT and assigned to \code{ss-room-node}; the room firmware is configured to request chunks of 4~KiB~\cite{tb_ota,ss_room_firmware}.
   \item \textbf{Virtual assistant (N01).} A Telegram bot on the gateway answers questions using Google Gemini~\cite{gemini_api}, grounded on today's summary only.
 \end{itemize}
 
@@ -211,7 +211,7 @@ Because the format is identical with or without the bridge, the actuator node ca
 \thc{Feature} & \thc{Short description} & \thc{Technology codes} & \thc{Device / Component} \\ \hline
 \endhead
 F01 & Room readings on dashboard & T11 & Room node $\rightarrow$ CoreIOT \\ \hline
-F02 & Two-level heat response & T12, T13, T15 & Room node $\rightarrow$ rule chain $\rightarrow$ room node fan / gateway $\rightarrow$ ESP-NOW $\rightarrow$ relay CH1 \\ \hline
+F02 & Two stage heat response & T12, T13, T15 & Room node $\rightarrow$ rule chain $\rightarrow$ room node fan / gateway $\rightarrow$ ESP NOW $\rightarrow$ relay CH1 \\ \hline
 F03 & Automatic night light & T12, T15, T06 & Rule chain $\rightarrow$ gateway $\rightarrow$ relay CH2 \\ \hline
 F04 & Medicine reminder & T08, T12, T13 & Gateway scheduler $\rightarrow$ room node; Gateway rule chain \\ \hline
 F05 & Bathroom safety & T08, T13 & Room node $\rightarrow$ gateway scheduler $\rightarrow$ alarm \\ \hline
@@ -233,9 +233,9 @@ Every claimed element serves at least one feature: T06 (F03, F09), T07 (F08), T0
 A few technologies outside the T/N list are part of the system. None of them is claimed for points; they are listed so the reader knows where they come from.
 
 \begin{itemize}
-  \item \textbf{Telegram Bot API}~\cite{telegram_bot_api}. Used for alarm messages (called from the rule chains) and for the assistant. The bot uses long polling: it asks Telegram for new messages and waits up to 30~s, so it works behind the university NAT without a public address or webhook. The bot token and chat id are stored as server attributes on CoreIOT, so the exported rule-chain JSON on GitHub contains only \code{${ss_telegram_token}}.
-  \item \textbf{ESP32-C6 with the pioarduino platform}~\cite{pioarduino}. The bridge board turned out to carry an ESP32-C6. The official PlatformIO \code{espressif32} platform (Arduino core 2.x) does not support it, so the bridge firmware is built with pioarduino (Arduino core 3.x).
-  \item \textbf{Virtual clock and scripted scenes.} A test technique, not a product feature: the gateway runs its scheduler on a clock that can go 60 or 120 times faster and can jump to a given time. Section~\ref{sub:gw-sched} explains how it works and Chapter~\ref{ch:testing} states where it was used.
+  \item \textbf{Telegram Bot API}~\cite{telegram_bot_api}. Used for alarm messages (called from the rule chains) and for the assistant. The bot uses long polling: it asks Telegram for new messages and waits up to 30~s, so it works behind the university NAT without a public address or webhook. The bot token and chat id are stored as server attributes on CoreIOT, so the exported rule chain JSON on GitHub contains only \code{${ss_telegram_token}}.
+  \item \textbf{ESP32-C6 with the pioarduino platform}~\cite{pioarduino}. The bridge board turned out to carry an ESP32-C6. Its project specifies pioarduino release \code{51.03.07} with the Arduino framework.
+  \item \textbf{Virtual clock and scripted scenes.} The virtual clock supports tests by running the scheduler at 60 or 120 times real speed and advancing to a selected time. Section~\ref{sub:gw-sched} explains how it works and Chapter~\ref{ch:testing} states where it was used.
   \item \textbf{GitHub Actions} for continuous integration: every push runs the Python tests, builds the three firmware projects and scans the history for leaked secrets with gitleaks (Section~\ref{sec:ci}).
 \end{itemize}
 
@@ -251,10 +251,10 @@ A few technologies outside the T/N list are part of the system. None of them is 
 \hline
 \thc{No.} & \thc{Device / Component} & \thc{Interface} & \thc{Qty} & \thc{Role in the system} \\ \hline
 \endhead
-1 & YoloUNO (ESP32-S3-WROOM-1 N16R8, 16~MB flash, 8~MB PSRAM) & Wi-Fi, USB-C & 1 & Room node \\ \hline
-2 & YD-ESP32-C3-4IN4OUT relay board (ESP32-C3, 4 relays, 4 buttons) & ESP-NOW, SoftAP & 1 & Actuator node \\ \hline
-3 & QSZNTEC relay board (ESP32-C6); relays not used & ESP-NOW, USB-C & 1 & Bridge node \\ \hline
-4 & Laptop (Windows 11, Python 3.12) & USB, Wi-Fi & 1 & Gateway \\ \hline
+1 & YoloUNO (ESP32-S3-WROOM-1 N16R8, 16~MB flash, 8~MB PSRAM) & WiFi, USB-C & 1 & Room node \\ \hline
+2 & YD-ESP32-C3-4IN4OUT relay board (ESP32-C3, 4 relays, 4 buttons) & ESP NOW, SoftAP & 1 & Actuator node \\ \hline
+3 & QSZNTEC relay board (ESP32-C6); relays not used & ESP NOW, USB-C & 1 & Bridge node \\ \hline
+4 & Laptop (Windows 11, Python 3.12) & USB, WiFi & 1 & Gateway \\ \hline
 5 & DHT20 temperature and humidity module & I2C 0x38 & 1 & Room node sensor \\ \hline
 6 & LCD 16x2 with I2C backpack & I2C 0x21 & 1 & Messages and virtual clock \\ \hline
 7 & Light sensor module & Analog & 1 & Room node sensor \\ \hline
@@ -263,6 +263,6 @@ A few technologies outside the T/N list are part of the system. None of them is 
 10 & IR receiver + NEC remote & Digital & 1 & Buttons A (pill taken), C (SOS) \\ \hline
 11 & Mini fan module & PWM & 1 & Bedside fan \\ \hline
 12 & Servo (pill box) & PWM 50~Hz & 1 & Pill box hatch (broke before filming, see Section~\ref{sub:fw-room}) \\ \hline
-13 & On-board NeoPixel (GPIO45) & -- & 1 & Status light \\ \hline
-14 & Phone with 2.4~GHz WPA2 hotspot & Wi-Fi & 1 & Internet for room node and laptop \\ \hline
+13 & On the board NeoPixel (GPIO45) & -- & 1 & Status light \\ \hline
+14 & Phone with 2.4~GHz WPA2 hotspot & WiFi & 1 & Internet for room node and laptop \\ \hline
 \end{longtable}}

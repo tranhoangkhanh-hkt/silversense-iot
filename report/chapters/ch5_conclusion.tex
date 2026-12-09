@@ -4,7 +4,7 @@
 \section{Achieved Results}
 \label{sec:achieved}
 
-SilverSense works end to end on real hardware: three ESP32 boards, a Python gateway and the CoreIOT server, used together in every demo scene. Table~\ref{tab:status} compares the result with the features proposed in Section~\ref{sec:features}.
+SilverSense integrated three ESP32 boards, a Python gateway and CoreIOT in a laboratory model of one room. Demonstrations covered sensing, alerts, local relay control and firmware updates. The two morning scenarios supplied scripted inputs to the gateway. Table~\ref{tab:status} relates the results to the proposed features.
 
 {\tablefont
 \begin{longtable}{|Q{1.1cm}|P{5cm}|Q{2.4cm}|P{6.2cm}|}
@@ -16,43 +16,43 @@ SilverSense works end to end on real hardware: three ESP32 boards, a Python gate
 \thc{Code} & \thc{Feature} & \thc{Status} & \thc{Note} \\ \hline
 \endhead
 F01 & Room readings on dashboard & Completed & Every 10~s \\ \hline
-F02 & Two-level heat response & Completed & Mini fan, then ceiling-fan relay through the gateway \\ \hline
+F02 & Two stage heat response & Completed & Mini fan, then ceiling fan relay through the gateway \\ \hline
 F03 & Automatic night light & Completed & \\ \hline
-F04 & Medicine reminder & Completed & Servo hatch worked in lab tests but broke before filming; the video shows the LCD and light only \\ \hline
+F04 & Medicine reminder & Partial evidence & The LCD and indicator demonstrate the reminder. The servo failed before filming. \\ \hline
 F05 & Bathroom safety & Completed & \\ \hline
 F06 & SOS & Completed & A repeat press sends Telegram again \\ \hline
 F07 & Family dashboard with public link & Completed & \\ \hline
 F08 & Local control without Internet & Completed & SoftAP page and four buttons \\ \hline
-F09 & Local gateway with child device & Completed & ESP-NOW path used; USB fallback ready but not needed \\ \hline
+F09 & Local gateway with child device & Completed & ESP NOW path used; USB fallback ready but not needed \\ \hline
 F10 & Caregiver UI and demo panel & Completed & \\ \hline
 F11 & AI routine check & Completed & Evaluated on synthetic data only \\ \hline
 F12 & OTA update & Completed & \\ \hline
 F13 & Telegram LLM assistant & Completed & English and Vietnamese \\ \hline
 \end{longtable}}
 
-In terms of the grading list, we implemented T06--T15 (12 points before the cap) and N01. A few decisions helped most. Writing the interface contract first let three people build three parts that fitted at the first lab session. Simulators and unit tests meant the cloud and gateway side was finished before we had the hardware, so the lab time went into hardware problems only. And putting every time rule on the gateway made the time-based features possible to show in a ten-minute video.
+The implementation addresses T06 to T15 and N01. The technology assessment identifies the available evidence for each feature. The interface contract supported the integration of firmware, gateway and cloud components. The virtual clock enabled the team to demonstrate scheduled rules within a laboratory session.
 
 \section{Limitations}
 \label{sec:limitations}
 
 \begin{itemize}
   \item \textbf{Synthetic training data.} The anomaly model learned from 30 generated days that follow one invented routine. Real people are less regular, and we do not know how many false alarms the model would raise in a real home.
-  \item \textbf{Scale of testing.} One room, one resident, a few hours of testing per lab session. There was no 24-hour run, no test with two people in the room (the PIR cannot tell them apart), and no range test for ESP-NOW beyond one table.
-  \item \textbf{ESP-NOW figures.} The delivery rate of Table~\ref{tab:results} mixes radio loss with periods when the actuator had no power.
+  \item \textbf{Scale of testing.} One room, one resident, a few hours of testing per lab session. There was no full day run, no test with two people in the room (the PIR cannot tell them apart), and no range test for ESP NOW beyond one table.
+  \item \textbf{Radio test conditions.} The MAC acknowledgement counters in Table~\ref{tab:results} include periods when the actuator had no power. Receiver logs would be needed to estimate application delivery.
   \item \textbf{Bathroom sensing.} An ultrasonic sensor at the door detects that \emph{something} is within 50~cm; a towel or an open door can look like a person.
   \item \textbf{Dependence on the cloud.} The room node, the rule chains and the alarms need CoreIOT. Without Internet only the relays can be controlled locally; no alarm reaches the family.
-  \item \textbf{Security and privacy shortcuts.} The public dashboard link can be opened by anyone who has it; the caregiver web page has no login; the SoftAP uses a shared password. The free LLM tier may keep requests, which is why the prompt only carries an anonymous summary.
-  \item \textbf{Hardware.} Low-voltage DC loads only; the pill box servo broke; the bridge once stopped sending over USB and needed a re-flash, for a reason we did not find.
+  \item \textbf{Security and privacy shortcuts.} The public dashboard link can be opened by anyone who has it; the caregiver web page has no login; the SoftAP uses a shared password. The assistant sends a limited routine summary to an external model service. Data handling depends on the service tier~\cite{gemini_data}.
+  \item \textbf{Hardware.} The relay tests used low voltage DC loads. The pill box servo failed before filming, and a USB issue on the bridge was resolved by reflashing.
 \end{itemize}
 
 \section{Future Work}
 \label{sec:future}
 
 \begin{itemize}
-  \item Collect a few weeks of real data from a volunteer household (with consent) and re-train the baseline per time of day; separate short toilet visits from showers to remove the false alarms we saw.
+  \item Collect a few weeks of real data from a volunteer household (with consent) and retrain the baseline per time of day; separate short toilet visits from showers to remove the false alarms we saw.
   \item Move the alarm rules for SOS and the bathroom to the gateway as well, so a local siren or a call over the mobile network still works when the Internet is down.
-  \item Run a controlled ESP-NOW test (1,000 frames at 1, 5 and 10~m, through a wall) and log the time of each failure on the bridge.
-  \item Replace the ultrasonic sensor with a mmWave presence sensor, which also sees a person lying still on the floor.
-  \item Add login to the caregiver page, per-family customer accounts instead of the public link, and a watchdog that restarts the bridge if its counter line stops.
+  \item Run a controlled radio test at several distances. Match sequence numbers and timestamps at the sender and receiver to measure application delivery.
+  \item Replace the ultrasonic sensor with a mmWave presence sensor, and evaluate whether it can detect a stationary person.
+  \item Add login to the caregiver page, individual family customer accounts instead of the public link, and a watchdog that restarts the bridge if its counter line stops.
   \item Run the gateway on a Raspberry Pi so the laptop is not needed, and add battery backup for the gateway and the room node.
 \end{itemize}

@@ -90,9 +90,9 @@ All values are computed on the gateway in virtual time; since 8 Dec every messag
 \code{wakeup_time} & \code{"06:32"} & First motion after 04:00 \\ \hline
 \code{late_wakeup} & int \code{1} & No motion by \code{wakeup_limit} (fixed rule) \\ \hline
 \code{activity_level} & int & Motion events in the last virtual hour \\ \hline
-\code{anomaly_score} & float & Largest z-score of the AI checks, every 10~s \\ \hline
+\code{anomaly_score} & float & Largest standard score of the AI checks, every 10~s \\ \hline
 \code{anomaly_type}, \code{anomaly_info} & string & \code{late_wakeup}, \code{low_activity}, \code{long_bathroom} or \code{none}, with a readable reason; sent on change \\ \hline
-\code{daily_summary} & string & Plain-text summary of the day, every virtual hour \\ \hline
+\code{daily_summary} & string & Text summary of the day, every virtual hour \\ \hline
 \end{longtable}}
 
 Shared attributes: \code{demo_mode}, \code{time_scale} (1, 60 or 120), \code{pill_schedule} (\code{"07:00,12:00,19:00"}), \code{pill_window_min} (30), \code{bathroom_limit_min} (20), \code{wakeup_limit} (\code{"08:00"}).
@@ -113,25 +113,53 @@ any other & -- & ignored & \code{{"error":"unknown method .."}} \\ \hline
 
 Telemetry \code{ceiling_fan}, \code{night_light} (bool) is sent at boot, on every relay change and every 30~s as a heartbeat; \code{button} (1--4) is sent when a board button is pressed.
 
-\subsection*{Serial link and ESP-NOW}
+\subsection*{Serial link and ESP NOW}
 
-115200 baud, one JSON object per line, at most 200 bytes. The same lines travel over USB from the bridge, or directly from the actuator in the fallback set-up.
+115200 baud, one JSON object per line, at most 200 bytes. The same lines travel over USB from the bridge, or directly from the actuator in the fallback configuration.
 \begin{lstlisting}[language=json]
 {"dev":"actuator","type":"telemetry","data":{"ceiling_fan":true,"night_light":false}}
 {"dev":"actuator","type":"rpc_resp","id":12,"data":{"ceiling_fan":true}}
 {"dev":"bridge","type":"log","msg":"espnow tx_ok=120 tx_fail=2"}
 {"dev":"actuator","type":"rpc","id":12,"method":"setCeilingFan","params":{"on":true}}
 \end{lstlisting}
-The ESP-NOW payload is the same JSON line without the newline. Both boards use Wi-Fi channel 1 and send unicast to the MAC address of the other side. A frame without a MAC-layer acknowledgement is sent again up to three times, 50~ms apart.
+The ESP NOW payload is the same JSON line without the newline. Both boards use WiFi channel 1 and send unicast to the MAC address of the other side. The sender retries up to three times, with 50~ms between attempts, when it does not receive a MAC acknowledgement.
+
+
+\clearpage
+\section{Index of Demonstration Evidence}
+\label{sec:video-evidence}
+The \VideoURL{} contains ten files. Times in Table~\ref{tab:video-evidence} refer to positions in the recordings. The files labelled S01 and S02 show the same alert scenario at the inspected positions, including medication and waking alerts. Figure~\ref{fig:scene1} documents the normal morning scenario separately. Both morning scenarios use scripted inputs.
+
+{\tablefont\renewcommand{\arraystretch}{1.08}
+\begin{longtable}{|Q{1.4cm}|P{9.3cm}|P{4.4cm}|}
+\caption{Index of demonstration recordings}\label{tab:video-evidence}\\
+\hline
+\thc{Clip} & \thc{Demonstration topic} & \thc{Related elements} \\ \hline
+\endfirsthead
+\hline
+\thc{Clip} & \thc{Demonstration topic} & \thc{Related elements} \\ \hline
+\endhead
+\cliplink{S00}{S00} & Introduction and physical model (00:22) & Project overview \\ \hline
+\cliplink{S01}{S01} & Alert scenario also shown in S02 (00:40) & Duplicate coverage \\ \hline
+\cliplink{S02}{S02} & Scripted morning with routine and medication alerts (00:40) & T08, T09, T13 \\ \hline
+\cliplink{S03}{S03} & Heat alert, fan and relay response (00:47) & T12, T13, T15 \\ \hline
+\cliplink{S04}{S04} & Telegram assistant (00:43) and dashboard command shown on the LCD (01:06) & T11, N01 \\ \hline
+\cliplink{S05}{S05} & Automatic night light, covering the sensor (00:20) & T12 \\ \hline
+\cliplink{S06}{S06} & Two SOS messages visible in Telegram (00:13) & T13 \\ \hline
+\cliplink{S07}{S07} & Actuator access point (00:12) and local caregiver interface (00:40) & T07, T10 \\ \hline
+\cliplink{S08}{S08} & Room node power interruption (00:16) and restart (00:30) & T13 \\ \hline
+\cliplink{S09}{S09} & OTA status on the device (00:45) and version 1.1 in CoreIOT (01:11) & T14 \\ \hline
+\end{longtable}}
 
 \section{Declaration of AI Tool Use}
 \label{app:ai}
 
-We used AI tools in this project and declare them here, as the course requires.
+The team used AI tools for the following purposes.
 
 \begin{itemize}
-  \item \textbf{Claude (Anthropic), through Claude Code.} Used as a programming assistant and tutor. It explained hardware and protocol topics that were new to us, drafted parts of the gateway, the simulators, the CoreIOT setup scripts, the unit tests and the lab checklists, and helped us debug from logs. It also helped draft and edit the text of this report. Every piece of code was run and tested by us, at home with the simulators and then on the real boards in the lab; the measurements, screenshots and video come from our own runs. Each member has read the parts they are responsible for and can explain them.
-  \item \textbf{Google Gemini (free API tier).} Part of the product, not of the writing: the Telegram assistant (Section~\ref{sec:llm}) sends Gemini an anonymous summary of the day and returns its answer.
+  \item \textbf{Claude Code (Anthropic).} Assisted with the gateway, simulators, CoreIOT setup, unit tests, laboratory checklists, debugging and report drafting.
+  \item \textbf{OpenAI Codex.} Assisted with editing the report, cross checking the references and indexing the supplied recordings.
+  \item \textbf{Google Gemini (free API tier).} The Telegram assistant (Section~\ref{sec:llm}) sends Gemini a brief routine summary and returns its answer.
 \end{itemize}
 
-AI did not produce any of the measured results. The training data of the anomaly model is synthetic and generated by our own script (Section~\ref{sub:ai-data}).
+The team collected the laboratory observations and recordings. The anomaly model uses synthetic data generated by the project script (Section~\ref{sub:ai-data}).
