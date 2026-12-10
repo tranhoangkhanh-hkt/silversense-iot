@@ -5,10 +5,10 @@
 \begin{tabularx}{\textwidth}{|P{5cm}|L|}
 \hline
 \thc{Item} & \thc{Link / Information} \\ \hline
-GitHub repository (restricted access) & \RepoURL \\ \hline
-Video demo & \VideoURL \\ \hline
+GitHub repository (public, no sign-in needed) & \RepoURL \\ \hline
+Video demo (full) & \VideoURL \\ \hline
+Video demo (one file per part) & \VideoFolderURL \\ \hline
 CoreIOT dashboard (public link) & \DashboardURL \\ \hline
-Submission date & \SubmissionDate \\ \hline
 \end{tabularx}}
 
 \vspace{0.8cm}
@@ -20,16 +20,16 @@ The task codes (K, H, Y) are the work items of the team plan in \code{docs/PLAN.
 \hline
 \thc{No.} & \thc{Full name} & \thc{Student ID} & \thc{Assigned tasks} & \thc{Share} \\ \hline
 1 & Trần Hoàng Khánh (team lead, integrator) & 2352533 &
-Interface contracts; CoreIOT devices, profiles, dashboard and public link (T11); both rule chains (T12); alarms and Telegram alerts (T13); Python gateway with Gateway API, scheduler and virtual clock (T08, T15); caregiver web UI and demo panel (T10); routine anomaly detection (T09); LLM Telegram assistant (N01); CI pipeline; lab integration and demo script & \fillin{..\%} \\ \hline
+Interface contracts; CoreIOT devices, profiles, dashboard and public link (T11); both rule chains (T12); alarms and Telegram alerts (T13); Python gateway with Gateway API, scheduler and virtual clock (T08, T15); caregiver web UI and demo panel (T10); routine anomaly detection (T09); LLM Telegram assistant (N01); CI pipeline; lab integration and demo script & 100\% \\ \hline
 2 & Võ Quang Huy & 2352416 &
-Room node firmware on YoloUNO: DHT20, light, PIR, ultrasonic, IR remote, LCD, NeoPixel, servo, PWM fan, RPC handlers, LCD clock (H1--H5); OTA client and the 1.0/1.1 builds (T14, H6); lab tools (I2C scanner, GPIO finder, IR dump); GPIO verification and initial hardware checks at the lab & \fillin{..\%} \\ \hline
+Room node firmware on YoloUNO: DHT20, light, PIR, ultrasonic, IR remote, LCD, NeoPixel, servo, PWM fan, RPC handlers, LCD clock (H1--H5); OTA client and the 1.0/1.1 builds (T14, H6); lab tools (I2C scanner, GPIO finder, IR dump); GPIO verification and initial hardware checks at the lab & 100\% \\ \hline
 3 & Trần Thanh Như Ý & 2353370 &
-Actuator node on YD-ESP32-C3: relays, buttons, SoftAP web page (T07); bridge node on ESP32-C6; ESP NOW link with ACK and retry (T06); serial fallback; relay polarity correction after laboratory testing; physical model, video recording and editing & \fillin{..\%} \\ \hline
+Actuator node on YD-ESP32-C3: relays, buttons, SoftAP web page (T07); bridge node on ESP32-C6; ESP NOW link with ACK and retry (T06); serial fallback; relay polarity correction after laboratory testing; physical model, video recording and editing & 100\% \\ \hline
 \end{tabularx}}
 
 \clearpage
 \frontheading{TECHNOLOGY ELEMENT SELF ASSESSMENT TABLE}
-Clip links open the recordings on Google Drive. Appendix~\ref{sec:video-evidence} lists viewing times.
+All evidence is inside this report or one click away. Section numbers and \textcolor{ssTeal}{Fig.~N} entries are links that jump to that section or figure in this PDF. \textcolor{ssTeal}{Part~NN} entries open that part of the demo video on Google Drive; Appendix~\ref{sec:video-evidence} lists the moment to watch in each part and where it starts in the full video.
 
 \begin{center}\small\itshape Table A. Technology elements (maximum 8 points)\end{center}
 \vspace{-4pt}
@@ -49,18 +49,18 @@ T03 & Sensor connected to another device via BLE & 1.5 & \no & -- & -- \\ \hline
 T04 & Information inferred by AI (TinyML running on the device) & 1.0 & \no & -- & -- \\ \hline
 T05 & Tooling for data collection, training and exporting a TinyML model & 1.0 & \no & -- & -- \\ \hline
 \grouprow{6}{Group 3 -- Local Communication and Interfaces} \\ \hline
-T06 & Wireless communication using ESP NOW & 1.5 & \yes & \ref{sec:espnow} & Fig.~\ref{fig:espnow}, \ref{fig:gwlog}; \clipref{S03} \\ \hline
-T07 & Web server on the device for local display and control & 1.0 & \yes & \ref{sub:webserver} & Fig.~\ref{fig:softap}; \clipref{S07} \\ \hline
+T06 & Wireless communication using ESP NOW & 1.5 & \yes & \evref{sec:espnow} & \evfig{fig:espnow}, \evref{fig:gwlog}; \clipref{02} \\ \hline
+T07 & Web server on the device for local display and control & 1.0 & \yes & \evref{sub:webserver} & \evfig{fig:softap}; \clipref{03} \\ \hline
 \grouprow{6}{Group 4 -- Local IoT Gateway} \\ \hline
-T08 & IoT Gateway on a PC: aggregates data, sends it to CoreIOT, receives commands and distributes them to local devices & 1.0 & \yes & \ref{sub:gw-core}, \ref{sub:gw-sched} & Fig.~\ref{fig:gwlog}, \ref{fig:scene1}, \ref{fig:scene2}; \clipref{S02} \\ \hline
-T09 & AI function on the local gateway to analyze data, detect events and send results to the server & 1.0 & \yes & \ref{sec:ai} & Fig.~\ref{fig:ai-cm}, \ref{fig:ai-scores}, \ref{fig:alerts}; \clipref{S02} \\ \hline
-T10 & Monitoring and control interface on the local gateway & 1.0 & \yes & \ref{sub:gw-web} & Fig.~\ref{fig:caregiver}; \clipref{S07} \\ \hline
+T08 & IoT Gateway on a PC: aggregates data, sends it to CoreIOT, receives commands and distributes them to local devices & 1.0 & \yes & \evref{sub:gw-core}, \evref{sub:gw-sched} & \evfig{fig:gwlog}, \evref{fig:scene1}, \evref{fig:scene2}; \clipref{04} \\ \hline
+T09 & AI function on the local gateway to analyze data, detect events and send results to the server & 1.0 & \yes & \evref{sec:ai} & \evfig{fig:ai-cm}, \evref{fig:ai-scores}, \evref{fig:alerts}; \clipref{04} \\ \hline
+T10 & Monitoring and control interface on the local gateway & 1.0 & \yes & \evref{sub:gw-web} & \evfig{fig:caregiver}; \clipref{03} \\ \hline
 \grouprow{6}{Group 5 -- CoreIOT Platform} \\ \hline
-T11 & Templates, dashboards, remote monitoring and control & 1.0 & \yes & \ref{sub:dashboard} & Fig.~\ref{fig:dashboard}; \clipref{S04} \\ \hline
-T12 & RuleChain for smart features & 1.0 & \yes & \ref{sub:rulechain} & Fig.~\ref{fig:rule-room}, \ref{fig:rule-gw}; \clipref{S05} \\ \hline
-T13 & Alert notifications when data exceeds a threshold & 0.5 & \yes & \ref{sub:rulechain} & Fig.~\ref{fig:alerts}, \ref{fig:sos}, \ref{fig:alarms}; \clipref{S06}, \clipref{S08} \\ \hline
-T14 & OTA firmware updates for devices & 2.0 & \yes & \ref{sub:ota} & Fig.~\ref{fig:ota}; \clipref{S09} \\ \hline
-T15 & IoT Gateway on CoreIOT synchronized with the local gateway & 2.0 & \yes & \ref{sub:gw-core} & Fig.~\ref{fig:childdev}; \clipref{S03} \\ \hline
+T11 & Templates, dashboards, remote monitoring and control & 1.0 & \yes & \evref{sub:dashboard} & \evfig{fig:dashboard}; \clipref{05} \\ \hline
+T12 & RuleChain for smart features & 1.0 & \yes & \evref{sub:rulechain} & \evfig{fig:rule-room}, \evref{fig:rule-gw}; \clipref{06} \\ \hline
+T13 & Alert notifications when data exceeds a threshold & 0.5 & \yes & \evref{sub:rulechain} & \evfig{fig:alerts}, \evref{fig:sos}, \evref{fig:alarms}; \clipref{07}, \clipref{08} \\ \hline
+T14 & OTA firmware updates for devices & 2.0 & \yes & \evref{sub:ota} & \evfig{fig:ota}; \clipref{09} \\ \hline
+T15 & IoT Gateway on CoreIOT synchronized with the local gateway & 2.0 & \yes & \evref{sub:gw-core} & \evfig{fig:childdev}; \clipref{02} \\ \hline
 \end{longtable}}
 
 \begin{center}\small\itshape Table B. Advanced features (maximum 1 point)\end{center}
@@ -69,7 +69,7 @@ T15 & IoT Gateway on CoreIOT synchronized with the local gateway & 2.0 & \yes & 
 \begin{longtable}{|Q{1cm}|P{5.3cm}|Q{0.9cm}|Q{1.2cm}|Q{1.7cm}|P{3.3cm}|}
 \hline
 \thc{ID} & \thc{Advanced feature} & \thc{Pts} & \thc{Done?} & \thc{Report section} & \thc{Evidence} \\ \hline
-N01 & Virtual assistant -- LLM & 1.0 & \yes & \ref{sec:llm} & Fig.~\ref{fig:llm}; \clipref{S04} \\ \hline
+N01 & Virtual assistant -- LLM & 1.0 & \yes & \evref{sec:llm} & \evfig{fig:llm}; \clipref{05} \\ \hline
 N02 & Voice -- Audio & 1.0 & \no & -- & -- \\ \hline
 N03 & Display using LVGL & 1.0 & \no & -- & -- \\ \hline
 N04 & AI running on the device GPU & 1.0 & \no & -- & -- \\ \hline

@@ -75,7 +75,7 @@ Table~\ref{tab:results} distinguishes reported timing observations, counters fro
 
 \textbf{Acknowledgement at the MAC layer.} The bridge recorded 56 send operations with an acknowledgement and 21 failures after its retry sequence, corresponding to 72.7 percent of 77 operations. The session included deliberate interruption of actuator power. Without event timestamps and a receiver log, the counters cannot identify the cause of each failure or establish an application receipt rate~\cite{espnow}.
 
-\textbf{Scripted scenes.} In the normal morning, the LCD and yellow indicator displayed the reminder until the scripted acknowledgement. The visit lasted 12 virtual minutes and the scenario produced no alarm (Figure~\ref{fig:scene1}). In scene 2 the reported event times were 07:13 for the routine anomaly, 07:32 for the missed dose, 08:01 for late waking and 08:35 for the prolonged bathroom visit. The anomaly preceded the recorded late waking alert by 48 virtual minutes in this run. The recordings and figures show the resulting Telegram messages (Figure~\ref{fig:alerts} and \clipref{S02}).
+\textbf{Scripted scenes.} In the normal morning, the LCD and yellow indicator displayed the reminder until the scripted acknowledgement. The visit lasted 12 virtual minutes and the scenario produced no alarm (Figure~\ref{fig:scene1}). In scene 2 the reported event times were 07:13 for the routine anomaly, 07:32 for the missed dose, 08:01 for late waking and 08:35 for the prolonged bathroom visit. The anomaly preceded the recorded late waking alert by 48 virtual minutes in this run. The recordings and figures show the resulting Telegram messages (Figure~\ref{fig:alerts} and \clipref{04}).
 
 \begin{figure}[H]
 \centering
@@ -137,10 +137,10 @@ Table~\ref{tab:results} distinguishes reported timing observations, counters fro
 O1 & Three ESP32 boards and a PC gateway working together & Room node direct, actuator through bridge and gateway; all scenes run with the three boards & Met \\ \hline
 O2 & Telemetry every 10~s, events on change & Confirmed on the dashboard and in the gateway log; events seen within 1--3~s & Met \\ \hline
 O3 & Command confirmed in $<$ 3~s & Room node response ranged from 0.7 to 2.1~s. The full relay command interval was unmeasured. & Partial \\ \hline
-O4 & Telegram alert in $<$ 10~s & Figure~\ref{fig:sos} and \clipref{S06} illustrate alert delivery. The time limit remains unverified. & Unverified \\ \hline
-O5 & Local control without Internet & The actuator access point and local caregiver interface are shown in \clipref{S07}. & Met \\ \hline
+O4 & Telegram alert in $<$ 10~s & Figure~\ref{fig:sos} and \clipref{07} illustrate alert delivery. The time limit remains unverified. & Unverified \\ \hline
+O5 & Local control without Internet & The actuator access point and local caregiver interface are shown in \clipref{03}. & Met \\ \hline
 O6 & AI recall $\geq$ 0.8, precision $\geq$ 0.7 & Recall 0.89, precision 0.80 on synthetic test data & Met (synthetic) \\ \hline
-O7 & OTA update from version 1.0 to 1.1 & The laboratory record and \clipref{S09} document the version change. The update duration was not measured. & Functional \\ \hline
+O7 & OTA update from version 1.0 to 1.1 & The laboratory record and \clipref{09} document the version change. The update duration was not measured. & Functional \\ \hline
 \end{longtable}}
 
 The laboratory results support the functional operation of the prototype. The latency targets for the full relay command path and Telegram notification remain unverified. Synthetic model scores and the radio counters should be interpreted within the stated test conditions.

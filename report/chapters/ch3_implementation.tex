@@ -468,7 +468,7 @@ Routine anomaly (AI) & MAJOR & \code{anomaly_type} not \code{none} & AI verdict 
 
 \textbf{Assignment and download.} We assign the package to \code{ss-room-node} in its \emph{Details} (or to the whole profile). CoreIOT then sets the shared attributes \code{fw_title}, \code{fw_version}, \code{fw_checksum}, \code{fw_checksum_algorithm} and \code{fw_size}. The ThingsBoard SDK on the device compares the assigned title and version with those of the running firmware. For an update, the firmware configures a chunk size of 4~KiB and a retry parameter of 3~\cite{ss_room_firmware}. The SDK downloads the image over MQTT, validates its checksum and restarts into the updated application partition~\cite{tb_ota,tb_arduino_sdk}. During the download the NeoPixel is blue, telemetry is paused and the serial log prints the progress every 10\,\%. The SDK reports \code{current_fw_title}, \code{current_fw_version} and \code{fw_state} (DOWNLOADING, DOWNLOADED, UPDATING, UPDATED) as telemetry, so the result is visible in \emph{Latest telemetry} of the device.
 
-\textbf{Result.} The first update from 1.0 to 1.1 succeeded at the lab on 5 December; CoreIOT also displays the updated version at 01:11 in \clipref{S09}. To repeat it, the package is removed from the device, version 1.0 is flashed again over USB and the package is assigned again.
+\textbf{Result.} The first update from 1.0 to 1.1 succeeded at the lab on 5 December; CoreIOT also displays the updated version at 01:16 in \clipref{09}. To repeat it, the package is removed from the device, version 1.0 is flashed again over USB and the package is assigned again.
 
 \begin{figure}[H]
 \centering

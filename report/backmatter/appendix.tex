@@ -128,27 +128,26 @@ The ESP NOW payload is the same JSON line without the newline. Both boards use W
 \clearpage
 \section{Index of Demonstration Evidence}
 \label{sec:video-evidence}
-The \VideoURL{} contains ten files. Times in Table~\ref{tab:video-evidence} refer to positions in the recordings. The files labelled S01 and S02 show the same alert scenario at the inspected positions, including medication and waking alerts. Figure~\ref{fig:scene1} documents the normal morning scenario separately. Both morning scenarios use scripted inputs.
+The full demo video (\VideoURL) runs 9 minutes 17 seconds and has nine parts in the order of the technology elements. Each part also exists as a separate file in the \VideoFolderURL. Every part opens with a title card that quotes the assignment requirement for each element it covers, followed by one sentence on how the clip shows it; a label in the lower left corner keeps the element codes visible while the clip plays. Times in the second column are positions inside the part file; the third column gives where the part starts in the full video. The morning scenario in Part~04 uses scripted inputs; Figure~\ref{fig:scene1} documents the normal morning separately.
 
 {\tablefont\renewcommand{\arraystretch}{1.08}
-\begin{longtable}{|Q{1.4cm}|P{9.3cm}|P{4.4cm}|}
-\caption{Index of demonstration recordings}\label{tab:video-evidence}\\
+\begin{longtable}{|Q{1.3cm}|P{8.6cm}|Q{1.9cm}|P{3.3cm}|}
+\caption{Index of demonstration video parts}\label{tab:video-evidence}\\
 \hline
-\thc{Clip} & \thc{Demonstration topic} & \thc{Related elements} \\ \hline
+\thc{Part} & \thc{What to watch (time in the part)} & \thc{Starts in full video} & \thc{Related elements} \\ \hline
 \endfirsthead
 \hline
-\thc{Clip} & \thc{Demonstration topic} & \thc{Related elements} \\ \hline
+\thc{Part} & \thc{What to watch (time in the part)} & \thc{Starts in full video} & \thc{Related elements} \\ \hline
 \endhead
-\cliplink{S00}{S00} & Introduction and physical model (00:22) & Project overview \\ \hline
-\cliplink{S01}{S01} & Alert scenario also shown in S02 (00:40) & Duplicate coverage \\ \hline
-\cliplink{S02}{S02} & Scripted morning with routine and medication alerts (00:40) & T08, T09, T13 \\ \hline
-\cliplink{S03}{S03} & Heat alert, fan and relay response (00:47) & T12, T13, T15 \\ \hline
-\cliplink{S04}{S04} & Telegram assistant (00:43) and dashboard command shown on the LCD (01:06) & T11, N01 \\ \hline
-\cliplink{S05}{S05} & Automatic night light, covering the sensor (00:20) & T12 \\ \hline
-\cliplink{S06}{S06} & Two SOS messages visible in Telegram (00:13) & T13 \\ \hline
-\cliplink{S07}{S07} & Actuator access point (00:12) and local caregiver interface (00:40) & T07, T10 \\ \hline
-\cliplink{S08}{S08} & Room node power interruption (00:16) and restart (00:30) & T13 \\ \hline
-\cliplink{S09}{S09} & OTA status on the device (00:45) and version 1.1 in CoreIOT (01:11) & T14 \\ \hline
+\cliplink{01}{01} & Introduction and physical model (00:27) & 00:07 & Project overview \\ \hline
+\cliplink{02}{02} & Heat alert, bedside fan and ceiling-fan relay over ESP NOW (00:58) & 01:03 & T06, T12, T13, T15 \\ \hline
+\cliplink{03}{03} & Actuator access point (00:19) and local caregiver interface (00:47) & 02:30 & T07, T10 \\ \hline
+\cliplink{04}{04} & Scripted morning with routine and medication alerts (00:49) & 03:27 & T08, T09, T13 \\ \hline
+\cliplink{05}{05} & Telegram assistant (00:50) and dashboard command shown on the LCD (01:13) & 04:41 & T11, N01 \\ \hline
+\cliplink{06}{06} & Automatic night light, covering the sensor (00:25) & 05:58 & T12 \\ \hline
+\cliplink{07}{07} & Two SOS messages visible in Telegram (00:18) & 06:35 & T13 \\ \hline
+\cliplink{08}{08} & Room node power interruption (00:21) and restart (00:35) & 07:11 & T13 \\ \hline
+\cliplink{09}{09} & OTA status on the device (00:50) and version 1.1 in CoreIOT (01:16) & 07:53 & T14 \\ \hline
 \end{longtable}}
 
 \section{Declaration of AI Tool Use}
@@ -157,7 +156,7 @@ The \VideoURL{} contains ten files. Times in Table~\ref{tab:video-evidence} refe
 The team used AI tools for the following purposes.
 
 \begin{itemize}
-  \item \textbf{Claude Code (Anthropic).} Assisted with the gateway, simulators, CoreIOT setup, unit tests, laboratory checklists, debugging and report drafting.
+  \item \textbf{Claude Code (Anthropic).} Assisted with the gateway, simulators, CoreIOT setup, unit tests, laboratory checklists, debugging, report drafting and assembling the demo video (title cards and element labels added to the team's recordings).
   \item \textbf{OpenAI Codex.} Assisted with editing the report, cross checking the references and indexing the supplied recordings.
   \item \textbf{Google Gemini (free API tier).} The Telegram assistant (Section~\ref{sec:llm}) sends Gemini a brief routine summary and returns its answer.
 \end{itemize}

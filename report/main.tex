@@ -1,18 +1,18 @@
 % !TEX program = xelatex
 % SilverSense — IoT course project report (HCMUT, semester 261)
 % Layout follows IoTReport_Template.docx. Build:  latexmk -xelatex main.tex   (or run build.ps1)
-% Figures are stored in the figures directory.
+% Figures are read from figures-small/ (run shrink_figures.py) and ../figures.
+% For Prism/Overleaf: python make_prism_zip.py, then import silversense-report.zip.
 \documentclass[a4paper,oneside]{report}
 
 % ============================================================================================
-%  FILL THESE IN BEFORE SUBMITTING  (confirm the yellow fields in the submission front matter)
+%  Report details used on the cover and the submission page
 % ============================================================================================
-\newcommand{\ClassCode}{\fillin{CC01}}          % confirm CC01 or CC02 on LMS, then drop \fillin
-\newcommand{\GroupCode}{\fillin{To be confirmed}}
-\newcommand{\VideoURL}{\href{https://drive.google.com/drive/folders/1V4E9LR6-CtGJgFFPX7uFm5KGHMRUrJCz}{SilverSense demonstration clips on Google Drive}}
-\newcommand{\DashboardURL}{\href{https://app.coreiot.io/dashboard/43d269a0-ee30-11f1-90b5-699494b7f88b?publicId=e2f2a3e0-d4ce-11f1-9298-f795494fee72}{SilverSense family dashboard}}
-\newcommand{\RepoURL}{\url{https://github.com/tranhoangkhanh-hkt/silversense-iot}}
-\newcommand{\SubmissionDate}{\fillin{To be confirmed}}
+\newcommand{\ClassCode}{CC01}
+\newcommand{\VideoURL}{\href{https://drive.google.com/file/d/1abBJgxSC58GHEjMR8R9LISW5dvv1QxET/view}{\textcolor{ssTeal}{SilverSense\_demo\_full.mp4 (9:17)}}}
+\newcommand{\VideoFolderURL}{\href{https://drive.google.com/drive/folders/1V4E9LR6-CtGJgFFPX7uFm5KGHMRUrJCz}{\textcolor{ssTeal}{Google Drive folder with the nine parts}}}
+\newcommand{\DashboardURL}{\href{https://app.coreiot.io/dashboard/43d269a0-ee30-11f1-90b5-699494b7f88b?publicId=e2f2a3e0-d4ce-11f1-9298-f795494fee72}{\textcolor{ssTeal}{SilverSense family dashboard}}}
+\newcommand{\RepoURL}{\textcolor{ssTeal}{\url{https://github.com/tranhoangkhanh-hkt/silversense-iot}}}
 \newcommand{\ReportDate}{December 2026}
 % Video evidence is indexed by clip in the appendix.
 % ============================================================================================

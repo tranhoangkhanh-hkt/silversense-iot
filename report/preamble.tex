@@ -73,7 +73,7 @@
 \pagestyle{fancy}
 \fancyhf{}
 \fancyhead[L]{\color{ssGray}\fontsize{10}{12}\selectfont Ho Chi Minh City University of Technology \quad VNU HCM}
-\fancyhead[R]{\color{ssGray}\fontsize{10}{12}\selectfont IoT Course Project Report \quad Group \GroupCode}
+\fancyhead[R]{\color{ssGray}\fontsize{10}{12}\selectfont IoT Course Project Report}
 \fancyfoot[C]{\color{ssGray}\fontsize{10}{12}\selectfont Page \thepage}
 \renewcommand{\headrule}{\color{ssTeal}\hrule height 0.6pt\vspace{-0.6pt}}
 \fancypagestyle{plain}{}   % chapter openings keep the header too, as in the template
@@ -147,18 +147,22 @@
 \newcommand{\fillin}[1]{\colorbox{yellow}{\textcolor{ssRed}{#1}}}
 % Direct Google Drive links used in the evidence tables and video index.
 \newcommand{\DeclareClipURL}[2]{\expandafter\newcommand\csname SilverSenseClipURL#1\endcsname{#2}}
-\DeclareRobustCommand{\cliplink}[2]{\href{\csname SilverSenseClipURL#1\endcsname}{#2}}
-\DeclareRobustCommand{\clipref}[1]{\cliplink{#1}{Clip~#1}}
-\DeclareClipURL{S00}{https://drive.google.com/file/d/1LlRoJ8szWRi2J2NRkCK1chgGNCh7moxo/view}
-\DeclareClipURL{S01}{https://drive.google.com/file/d/1us8ghnQBbtE9A0dZB0wvaC1pqkkl4bIH/view}
-\DeclareClipURL{S02}{https://drive.google.com/file/d/12bGnHQb-oNIyTCkT6qnsB4IC1gVazlqR/view}
-\DeclareClipURL{S03}{https://drive.google.com/file/d/11W3gFykLyiTJSGKgh24AAaRZgnfpbvaW/view}
-\DeclareClipURL{S04}{https://drive.google.com/file/d/1kTPAJBfNnAhOQRIFL-9nNxeZwkbXI4NC/view}
-\DeclareClipURL{S05}{https://drive.google.com/file/d/1Yc_Zyj278am-TH0kygxmjIJIVMlxVfF1/view}
-\DeclareClipURL{S06}{https://drive.google.com/file/d/127LezTR0QxczfqEGChlhOJRzYHVMr7B-/view}
-\DeclareClipURL{S07}{https://drive.google.com/file/d/1SNOZKdV8doNd-82MMy0CgENENPEEEtc9/view}
-\DeclareClipURL{S08}{https://drive.google.com/file/d/1qCh7QCsOfil7kQ_C5qO9UcrIo2Wj2BSv/view}
-\DeclareClipURL{S09}{https://drive.google.com/file/d/1mqNuC3OA38Eoau5nZru-Sg9WxTB7FPFl/view}
+\DeclareRobustCommand{\cliplink}[2]{\href{\csname SilverSenseClipURL#1\endcsname}{\textcolor{ssTeal}{#2}}}
+% Visible in-document links for the self-assessment tables: \evfig gives "Fig. N",
+% \evref gives just the number; both jump to the figure or section when clicked.
+\DeclareRobustCommand{\evfig}[1]{\hyperref[#1]{\textcolor{ssTeal}{Fig.~\ref*{#1}}}}
+\DeclareRobustCommand{\evref}[1]{\hyperref[#1]{\textcolor{ssTeal}{\ref*{#1}}}}
+\DeclareRobustCommand{\clipref}[1]{\cliplink{#1}{Part~#1}}
+% one Drive file per demo part (title card + clip)
+\DeclareClipURL{01}{https://drive.google.com/file/d/106QtA-nQsy8GMDJ7mEDqRZ9HhNoeyJYl/view}
+\DeclareClipURL{02}{https://drive.google.com/file/d/1a9XNZgSLA7jDkireyQ-amvjgaPTlksgo/view}
+\DeclareClipURL{03}{https://drive.google.com/file/d/1SKCr7r3jK8NvW0BEvreEbdlMqVxBfj9J/view}
+\DeclareClipURL{04}{https://drive.google.com/file/d/1wxIFr34byMgK7mkqopmMI-4TdWbyGoPF/view}
+\DeclareClipURL{05}{https://drive.google.com/file/d/1h2Qp9CKHLBQDTPM9E5YOvjtIXYBWLb-z/view}
+\DeclareClipURL{06}{https://drive.google.com/file/d/1QjYdDfVzdeGla8d60gdOz-YwpAonOKdr/view}
+\DeclareClipURL{07}{https://drive.google.com/file/d/1aODvOVHb0kjulZxxPDHHX9vylZABFUEw/view}
+\DeclareClipURL{08}{https://drive.google.com/file/d/1jsDronoqEMV2EuZzHCXTvA6kgEd5JSeJ/view}
+\DeclareClipURL{09}{https://drive.google.com/file/d/1CLHFlXjm91J7ZbN7uNrVfXITpEUMO5yw/view}
 % Yes/No cells
 \newcommand{\yes}{\textbf{Yes}}
 \newcommand{\no}{No}
