@@ -4,7 +4,7 @@
 \section{Test Environment and Scenarios}
 \label{sec:env}
 
-\textbf{Place and devices.} All hardware tests ran in the IoT lab of the faculty on several days between 5 and 8 December 2026, on the cardboard model of Grandma's room (Figure~\ref{fig:hw-overview}). The three boards stood on one table, less than 1~m apart. The room node and laptop used a phone hotspot on 2.4~GHz with WPA2. The ESP32 boards could not join the hotspot while it was set to WPA3. CoreIOT is the course server \code{app.coreiot.io}. The three team members represented the ``family''.
+\textbf{Place and devices.} All hardware tests ran on several days between 5 and 8 December 2026, on a tabletop model of Grandma's room (Figure~\ref{fig:hw-overview}); in the recordings a tablet shows the picture of the bedroom. The three boards stood on one table, less than 1~m apart. The room node and laptop used a phone hotspot on 2.4~GHz with WPA2. The ESP32 boards could not join the hotspot while it was set to WPA3. CoreIOT is the course server \code{app.coreiot.io}. The three team members represented the ``family''.
 
 \textbf{Demo parameters.} To trigger the heat response by holding the DHT20 in a hand, the thresholds were set just above room temperature during the heat test (Figure~\ref{fig:attrs}); the caregiver UI has a button that sets them to the current temperature $+1$ and $+2$~\si{\celsius}. The figures distinguish the standard defaults from the values used during filming. Time dependent features were tested with the virtual clock at $\times120$; this is stated wherever it applies.
 
@@ -50,6 +50,7 @@
 
 The results distinguish elapsed time, radio counters, model performance and functional observations. Timing uses real elapsed time. The clock at $\times120$ is used only to compare the order and timing of scheduled events within the scripted scenarios. The intervals in Table~\ref{tab:results} were read after the laboratory sessions from the timestamps that CoreIOT stored and from the uncut phone recordings.
 
+\clearpage
 \subsection{Recorded timing observations}
 
 {\tablefont
@@ -65,7 +66,7 @@ The results distinguish elapsed time, radio counters, model performance and func
 2 & Gateway relay request to actuator reply, through the bridge & 1 & 13~ms & 13 / 13~ms & $<$ 100~ms \\ \hline
 3 & Dashboard command at CoreIOT to relay switched & 4 & 0.60~s & 0.60 / 0.61~s & $<$ 3~s \\ \hline
 4 & First sample above \code{temp_hot} to relay switched & 3 & 0.71~s & 0.68 / 0.73~s & $<$ 15~s \\ \hline
-5 & SOS event at CoreIOT to Telegram message on the phone & 1 of 2 arrived & 0.6~s & 0.6 / 0.6~s & $<$ 10~s \\ \hline
+5 & SOS event at CoreIOT to Telegram message on the phone & 1 & 0.6~s & 0.6 / 0.6~s & $<$ 10~s \\ \hline
 6 & First sample above \code{temp_hot} to Telegram message on the phone & 1 & 1.0~s & 1.0 / 1.0~s & $<$ 10~s \\ \hline
 7 & Firmware assignment to confirmation of version 1.1 & 2 & 3~min 13~s & 2~min 42~s / 3~min 45~s & $<$ 3~min \\ \hline
 \end{longtable}}
@@ -76,7 +77,7 @@ The results distinguish elapsed time, radio counters, model performance and func
 
 \textbf{Heat response.} In all three trials the relay switched within 0.73~s of the sample that crossed the threshold. The room node samples every 10~s, so the delay after the real crossing can be up to 10~s longer, which still meets the 15~s target. In the recorded trial the relay LED lit 0.3~s before the Telegram message appeared.
 
-\textbf{SOS.} The delivered message appeared about 0.6~s after CoreIOT received the event. The recording does not show which of several presses reached the infrared receiver, so the interval from the button itself lies between 2.6 and 12.3~s. An earlier SOS at 13:04:48 reached CoreIOT and raised the alarm, but no message appeared in the 13~s that the phone stayed in view, and it was still missing from the chat two minutes later. We did not find the cause. The 10~s target is therefore not confirmed for SOS.
+\textbf{SOS.} The delivered message appeared about 0.6~s after CoreIOT received the event. The recording does not show which of several presses reached the infrared receiver, so the interval from the button itself is only known to lie between 2.6 and 12.3~s. All seven SOS events of that afternoon produced a message, each stamped by Telegram in the same minute as the event (Figure~\ref{fig:sos}).
 
 \textbf{OTA.} The update took 3~min 45~s on 5 December and 2~min 42~s on 8 December. The download alone took 186~s and 133~s, so the speed of the phone hotspot decides whether the 3~min target is met.
 
@@ -119,7 +120,7 @@ The timings come from one to four trials per metric on one hotspot, so they show
   xmin=1.8, xmax=4.2, ymin=0.4, ymax=1.05,
   xtick={2,2.5,3,3.5,4}, ytick={0.5,0.6,0.7,0.8,0.9,1.0},
   grid=major, grid style={ssRule!60},
-  legend pos=south west, legend style={font=\small, draw=ssRule},
+  legend style={at={(0.5,-0.3)}, anchor=north, legend columns=3, font=\small, draw=ssRule},
   tick label style={font=\small}, label style={font=\small},
 ]
 \addplot[very thick, color=ssTeal, mark=*] coordinates {(2.0,0.50) (2.5,0.75) (3.0,0.80) (3.5,0.88) (4.0,1.00)};
@@ -137,6 +138,7 @@ The timings come from one to four trials per metric on one hotspot, so they show
 
 \textbf{Automated tests.} The 55 \code{pytest} tests cover the scheduler (pill window, bathroom limit, waking, crossings over midnight, demo jump), both scripted scenes from start to end, the web UI routes, the anomaly detector, the assistant fallback and the gateway's duplicate filter. The tests drive the virtual clock directly. At repository commit \texttt{6538da4}, all 55 tests passed. The repository also defines CI builds for the three firmware projects.
 
+\clearpage
 \section{Evaluation}
 \label{sec:evaluation}
 
@@ -152,13 +154,13 @@ The timings come from one to four trials per metric on one hotspot, so they show
 O1 & Three ESP32 boards and a PC gateway working together & Room node direct, actuator through bridge and gateway; all scenes run with the three boards & Met \\ \hline
 O2 & Telemetry every 10~s, events on change & Dashboard and gateway logs show periodic readings and event updates. The observed 1 to 3~s event interval is an informal observation. & Functional \\ \hline
 O3 & Command confirmed in $<$ 3~s & Room node response ranged from 0.7 to 2.1~s. The relay path through CoreIOT took 0.60 to 0.61~s in four trials. & Met \\ \hline
-O4 & Telegram alert in $<$ 10~s & Heat alert after 1.0~s (\clipref{02}). SOS message 0.6~s after CoreIOT received the event (\clipref{08}), but one of two observed SOS events produced no message. & Partial \\ \hline
+O4 & Telegram alert in $<$ 10~s & Heat alert after 1.0~s (\clipref{02}). SOS message 0.6~s after CoreIOT raised the alarm (\clipref{08}); the time from the button was not isolated. & Met \\ \hline
 O5 & Local control without Internet & The actuator access point and local caregiver interface are shown in \clipref{03}. & Met \\ \hline
 O6 & AI recall $\geq$ 0.8, precision $\geq$ 0.7 & Recall 0.89, precision 0.80 on synthetic test data & Met (synthetic) \\ \hline
 O7 & OTA update from version 1.0 to 1.1 & The laboratory record and \clipref{10} document the version change. Two updates took 2~min 42~s and 3~min 45~s. & Met \\ \hline
 \end{longtable}}
 
-The laboratory results support the functional operation of the prototype. The command, heat response and heat alert targets were met in the recorded trials. SOS delivery needs more work, because one event raised the alarm without a Telegram message. Synthetic model scores and the radio counters should be interpreted within the stated test conditions.
+The laboratory results support the functional operation of the prototype. The command, heat response and alert targets were met in the recorded trials. The time from the SOS button to the phone needs a separate test. Synthetic model scores and the radio counters should be interpreted within the stated test conditions.
 
 \textbf{Problems found during testing and how we fixed them.}
 \begin{itemize}

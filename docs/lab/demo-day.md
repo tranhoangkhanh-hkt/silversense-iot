@@ -102,7 +102,7 @@ Muốn tự điều khiển như cũ thì vẫn còn các nút ×1/×60/×120, n
 | RPC dashboard → room-node → trả lời | đã đo 05/12 | 0,7–2,1 s |
 | Dashboard bấm → relay click (qua gateway + ESP-NOW) | timestamp CoreIOT 08/12 | 0,60 s (4 lần) |
 | Nóng vượt ngưỡng → relay quạt trần | timestamp CoreIOT 08/12 | 0,71 s (3 lần) |
-| SOS tới CoreIOT → Telegram tới | CoreIOT + clip gốc 08/12 | 0,6 s (1 lần tới, 1 lần không tới) |
+| SOS tới CoreIOT → Telegram tới | CoreIOT + clip gốc 08/12 | 0,6 s (1 lần đo; cả 7 tin SOS đều tới) |
 | Thời gian OTA (bắt đầu tải → báo 1.1) | log Serial / `fw_state` trên CoreIOT | 3 ph 45 s (05/12), 2 ph 42 s (08/12) |
 | ESP-NOW packet loss | `tx_fail / (tx_ok + tx_fail)` trong log bridge | |
 

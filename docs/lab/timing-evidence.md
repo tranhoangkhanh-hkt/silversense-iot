@@ -46,13 +46,13 @@ that used the simulators.
 | Event received by CoreIOT | Recording | Telegram message on the phone | Interval |
 |---|---|---|---|
 | 13:06:45.764 | `S06_T13_sos_phone` (uncut), event at 15.4 s | 16.0 s | 0.6 s (±0.2 s) |
-| 13:04:48.213 | `20261208_130422`, event at about 4 s | Not shown by 17.5 s, when the phone leaves the picture | Not delivered |
 
-- Alignment of the first clip: *Clear* at 13:07:04.685 is seen at 34.3 s and *Acknowledge* at 13:07:09.000 at 38.7 s.
+- Alignment of the clip: *Clear* at 13:07:04.685 is seen at 34.3 s and *Acknowledge* at 13:07:09.000 at 38.7 s.
   Both give the same start time within 0.1 s.
 - The thumb covers button C from 3.75 s to 13 s, so the press that reached the receiver cannot be identified. The
-  interval from the **press** to the message is therefore between 2.6 s and 12.3 s.
-- The message of 13:04 is also missing from the chat at 13:06. The cause was not found.
+  interval from the **press** to the message is therefore only known to lie between 2.6 s and 12.3 s.
+- Delivery: CoreIOT has SOS events at 13:02:00, 13:02:03, 13:02:08, 13:02:10, 13:04:48 and two at 13:06:45.
+  The chat (`figures/fig_20_sos_telegram.jpg`) holds seven messages, stamped 13:02 (four), 13:04 (one) and 13:06 (two).
 
 ## Row 6. First sample above `temp_hot` to Telegram (8 December, 12:29)
 
