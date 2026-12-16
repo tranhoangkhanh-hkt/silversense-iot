@@ -62,14 +62,14 @@ T05 & Tooling for data collection, training and exporting a TinyML model & 1.0 &
 T06 & Wireless communication using ESP NOW & 1.5 & \yes & \evref{sec:espnow} & \evfig{fig:espnow}, \evref{fig:gwlog}; \clipref{02} \\ \hline
 T07 & Web server on the device for local display and control & 1.0 & \yes & \evref{sub:webserver} & \evfig{fig:softap}; \clipref{03} \\ \hline
 \grouprow{6}{Group 4 -- Local IoT Gateway} \\ \hline
-T08 & IoT Gateway on a PC: aggregates data, sends it to CoreIOT, receives commands and distributes them to local devices & 1.0 & \yes & \evref{sub:gw-core}, \evref{sub:gw-sched} & \evfig{fig:gwlog}, \evref{fig:scene1}, \evref{fig:scene2}; \clipref{04} \\ \hline
-T09 & AI function on the local gateway to analyze data, detect events and send results to the server & 1.0 & \yes & \evref{sec:ai} & \evfig{fig:ai-cm}, \evref{fig:ai-scores}, \evref{fig:alerts}; \clipref{04} \\ \hline
+T08 & IoT Gateway on a PC: aggregates data, sends it to CoreIOT, receives commands and distributes them to local devices & 1.0 & \yes & \evref{sub:gw-core}, \evref{sub:gw-sched} & \evfig{fig:gwlog}, \evref{fig:scene1}, \evref{fig:scene2}; \clipref{04}, \clipref{05} \\ \hline
+T09 & AI function on the local gateway to analyze data, detect events and send results to the server & 1.0 & \yes & \evref{sec:ai} & \evfig{fig:ai-cm}, \evref{fig:ai-scores}, \evref{fig:alerts}; \clipref{04}, \clipref{05} \\ \hline
 T10 & Monitoring and control interface on the local gateway & 1.0 & \yes & \evref{sub:gw-web} & \evfig{fig:caregiver}; \clipref{03} \\ \hline
 \grouprow{6}{Group 5 -- CoreIOT Platform} \\ \hline
-T11 & Templates, dashboards, remote monitoring and control & 1.0 & \yes & \evref{sub:dashboard} & \evfig{fig:dashboard}; \clipref{05} \\ \hline
-T12 & RuleChain for smart features & 1.0 & \yes & \evref{sub:rulechain} & \evfig{fig:rule-room}, \evref{fig:rule-gw}; \clipref{06} \\ \hline
-T13 & Alert notifications when data exceeds a threshold & 0.5 & \yes & \evref{sub:rulechain} & \evfig{fig:alerts}, \evref{fig:sos}, \evref{fig:alarms}; \clipref{07}, \clipref{08} \\ \hline
-T14 & OTA firmware updates for devices & 2.0 & \yes & \evref{sub:ota} & \evfig{fig:ota}; \clipref{09} \\ \hline
+T11 & Templates, dashboards, remote monitoring and control & 1.0 & \yes & \evref{sub:dashboard} & \evfig{fig:dashboard}; \clipref{06} \\ \hline
+T12 & RuleChain for smart features & 1.0 & \yes & \evref{sub:rulechain} & \evfig{fig:rule-room}, \evref{fig:rule-gw}; \clipref{07} \\ \hline
+T13 & Alert notifications when data exceeds a threshold & 0.5 & \yes & \evref{sub:rulechain} & \evfig{fig:alerts}, \evref{fig:sos}, \evref{fig:alarms}; \clipref{08}, \clipref{09} \\ \hline
+T14 & OTA firmware updates for devices & 2.0 & \yes & \evref{sub:ota} & \evfig{fig:ota}; \clipref{10} \\ \hline
 T15 & IoT Gateway on CoreIOT synchronized with the local gateway & 2.0 & \yes & \evref{sub:gw-core} & \evfig{fig:childdev}; \clipref{02} \\ \hline
 \end{longtable}}
 
@@ -79,7 +79,7 @@ T15 & IoT Gateway on CoreIOT synchronized with the local gateway & 2.0 & \yes & 
 \begin{longtable}{|Q{1cm}|P{5.3cm}|Q{0.9cm}|Q{1.2cm}|Q{1.7cm}|P{3.3cm}|}
 \hline
 \thc{ID} & \thc{Advanced feature} & \thc{Pts} & \thc{Done?} & \thc{Report section} & \thc{Evidence} \\ \hline
-N01 & Virtual assistant -- LLM & 1.0 & \yes & \evref{sec:llm} & \evfig{fig:llm}; \clipref{05} \\ \hline
+N01 & Virtual assistant -- LLM & 1.0 & \yes & \evref{sec:llm} & \evfig{fig:llm}; \clipref{06} \\ \hline
 N02 & Voice -- Audio & 1.0 & \no & -- & -- \\ \hline
 N03 & Display using LVGL & 1.0 & \no & -- & -- \\ \hline
 N04 & AI running on the device GPU & 1.0 & \no & -- & -- \\ \hline

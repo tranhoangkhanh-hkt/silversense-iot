@@ -128,10 +128,10 @@ The ESP NOW payload is the same JSON line without the newline. Both boards use W
 \clearpage
 \section{Index of Demonstration Evidence}
 \label{sec:video-evidence}
-The full demo video (\VideoURL) runs 9 minutes 17 seconds and has nine parts in the order of the technology elements. Each part also exists as a separate file in the \VideoFolderURL. Every part opens with a title card that quotes the assignment requirement for each element it covers, followed by one sentence on how the clip shows it; a label in the lower left corner keeps the element codes visible while the clip plays. Times in the second column are positions inside the part file; the third column gives where the part starts in the full video. The morning scenario in Part~04 uses scripted inputs; Figure~\ref{fig:scene1} documents the normal morning separately.
+The full demo video (\VideoURL) runs 10 minutes 27 seconds and has ten parts in the order of the technology elements. Each part also exists as a separate file in the \VideoFolderURL. Every part opens with a title card that quotes the assignment requirement for each element it covers, followed by one sentence on how the clip shows it; a label in the lower left corner keeps the element codes visible while the clip plays. Times in the second column are positions inside the part file; the third column gives where the part starts in the full video. Parts~04 and~05 use scripted inputs and show a normal morning followed by one with alerts. The separate files of Parts~01 to~05 have shorter title cards than the full video, and Part~04 plays the waiting time before 07:00 three times faster, as the label on screen says.
 
 {\tablefont\renewcommand{\arraystretch}{1.08}
-\begin{longtable}{|Q{1.3cm}|P{8.6cm}|Q{1.9cm}|P{3.3cm}|}
+\begin{longtable}{|Q{1.3cm}|P{8.2cm}|Q{1.9cm}|P{3.3cm}|}
 \caption{Index of demonstration video parts}\label{tab:video-evidence}\\
 \hline
 \thc{Part} & \thc{What to watch (time in the part)} & \thc{Starts in full video} & \thc{Related elements} \\ \hline
@@ -139,15 +139,16 @@ The full demo video (\VideoURL) runs 9 minutes 17 seconds and has nine parts in 
 \hline
 \thc{Part} & \thc{What to watch (time in the part)} & \thc{Starts in full video} & \thc{Related elements} \\ \hline
 \endhead
-\cliplink{01}{01} & Introduction and physical model (00:27) & 00:07 & Project overview \\ \hline
-\cliplink{02}{02} & Heat alert, bedside fan and ceiling-fan relay over ESP NOW (00:58) & 01:03 & T06, T12, T13, T15 \\ \hline
-\cliplink{03}{03} & Actuator access point (00:19) and local caregiver interface (00:47) & 02:30 & T07, T10 \\ \hline
-\cliplink{04}{04} & Scripted morning with routine and medication alerts (00:49) & 03:27 & T08, T09, T13 \\ \hline
-\cliplink{05}{05} & Telegram assistant (00:50) and dashboard command shown on the LCD (01:13) & 04:41 & T11, N01 \\ \hline
-\cliplink{06}{06} & Automatic night light, covering the sensor (00:25) & 05:58 & T12 \\ \hline
-\cliplink{07}{07} & Two SOS messages visible in Telegram (00:18) & 06:35 & T13 \\ \hline
-\cliplink{08}{08} & Room node power interruption (00:21) and restart (00:35) & 07:11 & T13 \\ \hline
-\cliplink{09}{09} & OTA status on the device (00:50) and version 1.1 in CoreIOT (01:16) & 07:53 & T14 \\ \hline
+\cliplink{01}{01} & Introduction and physical model (00:26) & 00:07 & Project overview \\ \hline
+\cliplink{02}{02} & Heat alert, bedside fan and ceiling-fan relay over ESP NOW (00:55) & 01:03 & T06, T12, T13, T15 \\ \hline
+\cliplink{03}{03} & Actuator access point (00:17) and local caregiver interface (00:45) & 02:30 & T07, T10 \\ \hline
+\cliplink{04}{04} & Normal morning: medication reminder (00:24) and confirmation (00:34), no alert & 03:27 & T08, T09 \\ \hline
+\cliplink{05}{05} & Scripted morning with routine and medication alerts (00:47) & 04:37 & T08, T09, T13 \\ \hline
+\cliplink{06}{06} & Telegram assistant (00:50) and dashboard command shown on the LCD (01:13) & 05:51 & T11, N01 \\ \hline
+\cliplink{07}{07} & Automatic night light, covering the sensor (00:25) & 07:08 & T12 \\ \hline
+\cliplink{08}{08} & Two SOS messages visible in Telegram (00:18) & 07:45 & T13 \\ \hline
+\cliplink{09}{09} & Room node power interruption (00:21) and restart (00:35) & 08:21 & T13 \\ \hline
+\cliplink{10}{10} & OTA status on the device (00:50) and version 1.1 in CoreIOT (01:16) & 09:03 & T14 \\ \hline
 \end{longtable}}
 
 \section{Declaration of AI Tool Use}
@@ -156,7 +157,7 @@ The full demo video (\VideoURL) runs 9 minutes 17 seconds and has nine parts in 
 The team used AI tools for the following purposes.
 
 \begin{itemize}
-  \item \textbf{Claude Code (Anthropic).} Assisted with the gateway, simulators, CoreIOT setup, unit tests, laboratory checklists, debugging, report drafting and assembling the demo video (title cards and element labels added to the team's recordings).
+  \item \textbf{Claude Code (Anthropic).} Assisted with the gateway, simulators, CoreIOT setup, unit tests, laboratory checklists, debugging, report drafting and assembling the demo video (title cards and element labels added to the team's recordings). It also read the timings in Table~\ref{tab:results} from the stored CoreIOT records and the recordings.
   \item \textbf{OpenAI Codex.} Assisted with editing the report, cross checking the references and indexing the supplied recordings.
   \item \textbf{Google Gemini (free API tier).} The Telegram assistant (Section~\ref{sec:llm}) sends Gemini a brief routine summary and returns its answer.
 \end{itemize}

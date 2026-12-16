@@ -48,7 +48,7 @@
 \section{Measurement Results}
 \label{sec:results}
 
-The results distinguish elapsed time, radio counters, model performance and functional observations. Timing uses real elapsed time. The clock at $\times120$ is used only to compare the order and timing of scheduled events within the scripted scenarios. The edited demonstration records functional outcomes. Table~\ref{tab:results} reports a timing result when the laboratory records identify the measured interval.
+The results distinguish elapsed time, radio counters, model performance and functional observations. Timing uses real elapsed time. The clock at $\times120$ is used only to compare the order and timing of scheduled events within the scripted scenarios. The intervals in Table~\ref{tab:results} were read after the laboratory sessions from the timestamps that CoreIOT stored and from the uncut phone recordings.
 
 \subsection{Recorded timing observations}
 
@@ -61,35 +61,36 @@ The results distinguish elapsed time, radio counters, model performance and func
 \hline
 \thc{No.} & \thc{Metric} & \thc{Trials} & \thc{Mean} & \thc{Min / Max} & \thc{Target} \\ \hline
 \endhead
-1 & Dashboard RPC to room node response & Not logged & Unrecorded & 0.7 / 2.1~s & $<$ 3~s \\ \hline
+1 & Dashboard RPC to room node response & Not logged & -- & 0.7 / 2.1~s & $<$ 3~s \\ \hline
 2 & Gateway relay request to actuator reply, through the bridge & 1 & 13~ms & 13 / 13~ms & $<$ 100~ms \\ \hline
-3 & Dashboard command to relay click through CoreIOT & -- & Unmeasured & Unmeasured & $<$ 3~s \\ \hline
-4 & Heat threshold crossing to relay activation & -- & Unmeasured & Unmeasured & $<$ 15~s \\ \hline
-5 & Button C to receipt of SOS in Telegram & -- & Unmeasured & Unmeasured & $<$ 10~s \\ \hline
-6 & Heat threshold crossing to receipt of the alert in Telegram & -- & Unmeasured & Unmeasured & $<$ 10~s \\ \hline
-7 & Firmware assignment to confirmation of version 1.1 & -- & Unmeasured & Unmeasured & $<$ 3~min \\ \hline
+3 & Dashboard command at CoreIOT to relay switched & 4 & 0.60~s & 0.60 / 0.61~s & $<$ 3~s \\ \hline
+4 & First sample above \code{temp_hot} to relay switched & 3 & 0.71~s & 0.68 / 0.73~s & $<$ 15~s \\ \hline
+5 & SOS event at CoreIOT to Telegram message on the phone & 1 of 2 arrived & 0.6~s & 0.6 / 0.6~s & $<$ 10~s \\ \hline
+6 & First sample above \code{temp_hot} to Telegram message on the phone & 1 & 1.0~s & 1.0 / 1.0~s & $<$ 10~s \\ \hline
+7 & Firmware assignment to confirmation of version 1.1 & 2 & 3~min 13~s & 2~min 42~s / 3~min 45~s & $<$ 3~min \\ \hline
 \end{longtable}}
 
-\textbf{Command latency.} The \href{https://github.com/tranhoangkhanh-hkt/silversense-iot/blob/main/docs/lab/demo-day.md\#L96}{laboratory notes} report a range of 0.7 to 2.1~s for the dashboard RPC to the room node on 5 December. The individual timings and sample count were not retained in the notes. The team recorded one gateway relay request at 14:46:29.693 and its response at 14:46:29.706, a local round trip of 13~ms. The equal minimum and maximum reflect a single sample. Four additional observations on the direct bridge path were approximately 10~ms each. They are reported separately because that path starts at the bridge.
+\textbf{How the intervals were read.} CoreIOT stores when it handled each command and when each sample arrived. The gateway adds its own time to every relay state it forwards. On 8 December the laptop and server clocks agreed within about 0.2~s over 176 clock commands, so rows 3 to 6 carry an uncertainty of $\pm$0.2~s. Telegram arrival comes from the uncut recordings, where the relay LED or the dashboard dialogs give the common time reference. The individual timestamps, the runs left out and the reasons are listed in \href{https://github.com/tranhoangkhanh-hkt/silversense-iot/blob/main/docs/lab/timing-evidence.md}{\textcolor{ssTeal}{docs/lab/timing-evidence.md}}.
+
+\textbf{Command latency.} The \href{https://github.com/tranhoangkhanh-hkt/silversense-iot/blob/main/docs/lab/demo-day.md\#L96}{laboratory notes} report a range of 0.7 to 2.1~s for the dashboard RPC to the room node on 5 December. The individual timings and sample count were not retained in the notes. The team recorded one gateway relay request at 14:46:29.693 and its response at 14:46:29.706, a local round trip of 13~ms. The equal minimum and maximum reflect a single sample. Four additional observations on the direct bridge path were approximately 10~ms each. They are reported separately because that path starts at the bridge. In row 3, two commands for each relay took between 596 and 612~ms from the server to the reported relay state. Since the radio and USB part takes about 13~ms, almost all of this time is spent between CoreIOT and the gateway.
+
+\textbf{Heat response.} In all three trials the relay switched within 0.73~s of the sample that crossed the threshold. The room node samples every 10~s, so the delay after the real crossing can be up to 10~s longer, which still meets the 15~s target. In the recorded trial the relay LED lit 0.3~s before the Telegram message appeared.
+
+\textbf{SOS.} The delivered message appeared about 0.6~s after CoreIOT received the event. The recording does not show which of several presses reached the infrared receiver, so the interval from the button itself lies between 2.6 and 12.3~s. An earlier SOS at 13:04:48 reached CoreIOT and raised the alarm, but no message appeared in the 13~s that the phone stayed in view, and it was still missing from the chat two minutes later. We did not find the cause. The 10~s target is therefore not confirmed for SOS.
+
+\textbf{OTA.} The update took 3~min 45~s on 5 December and 2~min 42~s on 8 December. The download alone took 186~s and 133~s, so the speed of the phone hotspot decides whether the 3~min target is met.
 
 \textbf{Acknowledgement at the MAC layer.} In Figure~\ref{fig:espnow}, the cumulative counters change from 55 acknowledgements and 15 failures at 14:30:58 to 55 acknowledgements and 21 failures at 14:31:28. The six additional failures occurred during the deliberate interruption of actuator power. The later session totals in the laboratory summary were 56 acknowledgements and 21 failures, or 72.7 percent acknowledged across 77 send operations. These totals include the outage and reflect the result after retries. A controlled test with the actuator powered and a matching response log at the gateway is needed to estimate application delivery~\cite{espnow}.
 
-\subsection{Functional evidence and repeat measurements}
+\subsection{Functional evidence and limits of the measurements}
 
-\clipref{02} demonstrates the heat response, relay operation and Telegram alert. \clipref{07} shows the SOS notifications and \clipref{09} shows the update to version 1.1. \clipref{03} shows local control, while \clipref{08} shows the alarm and recovery after the room node loses power. These observations establish the outcomes shown in the recordings. The elapsed time targets in Table~\ref{tab:results} require continuous timestamps for the action and response.
+\clipref{02} demonstrates the heat response, relay operation and Telegram alert. \clipref{08} shows the SOS notifications and \clipref{10} shows the update to version 1.1. \clipref{03} shows local control, while \clipref{09} shows the alarm and recovery after the room node loses power.
 
-For each timing test, use the hardware and network setup in Section~\ref{sec:env}, set the clock to $\times1$ and disable scripted inputs. Repeat the same action five times with the initial state restored between trials. Record a continuous video with both endpoints visible or use timestamped logs with a common time reference. Record the trial number, start time, end time, elapsed time and outcome. Report the mean, minimum and maximum of the successful trials and list failures or timeouts separately. For a strict time limit, check whether every trial completed within the limit.
-
-\begin{itemize}
-  \item \textbf{Dashboard commands.} Time the click on the dashboard to the room node acknowledgement or the CH1 relay change. Record the dashboard confirmation separately for O3 if it arrives after the relay changes. Match requests and replies by identifier when reading logs.
-  \item \textbf{Heat response.} Start at the first received temperature sample above \code{temp_hot}. Record the CH1 relay change and the appearance of the corresponding Telegram alert as separate endpoints. Let the room node cool below the threshold and confirm the alarm has cleared before each trial.
-  \item \textbf{SOS.} Time the press of button C to the appearance of the new SOS message in the Telegram chat. Use the first press in each trial and clear the alarm before repeating it.
-  \item \textbf{OTA.} Time the assignment of package 1.1 in CoreIOT to the first reported \code{current_fw_version} of 1.1 and \code{fw_state} of \code{UPDATED}. Restore version 1.0 between trials and retain the version and state log for each attempt.
-\end{itemize}
+The timings come from one to four trials per metric on one hotspot, so they show typical behaviour and not a guaranteed limit. A stricter test would repeat each action at least five times from the same initial state, with the remote, the phone and a running clock in one picture, and would count every message that does not arrive.
 
 \subsection{Scripted scenarios, model evaluation and automated tests}
 
-\textbf{Scripted scenes.} In the normal morning, the LCD and yellow indicator displayed the reminder until the scripted acknowledgement. The visit lasted 12 virtual minutes and the scenario produced no alarm (Figure~\ref{fig:scene1}). In scene 2 the reported event times were 07:13 for the routine anomaly, 07:32 for the missed dose, 08:01 for late waking and 08:35 for the prolonged bathroom visit. The anomaly preceded the recorded late waking alert by 48 virtual minutes in this run. The recordings and figures show the resulting Telegram messages (Figure~\ref{fig:alerts} and \clipref{04}).
+\textbf{Scripted scenes.} In the normal morning, the LCD and yellow indicator displayed the reminder until the scripted acknowledgement. The visit lasted 12 virtual minutes and the scenario produced no alarm (Figure~\ref{fig:scene1} and \clipref{04}). In scene 2 the reported event times were 07:13 for the routine anomaly, 07:32 for the missed dose, 08:01 for late waking and 08:35 for the prolonged bathroom visit. The anomaly preceded the recorded late waking alert by 48 virtual minutes in this run. The recordings and figures show the resulting Telegram messages (Figure~\ref{fig:alerts} and \clipref{05}).
 
 \begin{figure}[H]
 \centering
@@ -150,14 +151,14 @@ For each timing test, use the hardware and network setup in Section~\ref{sec:env
 \endhead
 O1 & Three ESP32 boards and a PC gateway working together & Room node direct, actuator through bridge and gateway; all scenes run with the three boards & Met \\ \hline
 O2 & Telemetry every 10~s, events on change & Dashboard and gateway logs show periodic readings and event updates. The observed 1 to 3~s event interval is an informal observation. & Functional \\ \hline
-O3 & Command confirmed in $<$ 3~s & Room node response ranged from 0.7 to 2.1~s. The full relay command interval was unmeasured. & Partial \\ \hline
-O4 & Telegram alert in $<$ 10~s & Figure~\ref{fig:sos}, \clipref{07} and \clipref{02} show SOS and heat alert delivery. Elapsed time was unmeasured for both alerts. & Unverified \\ \hline
+O3 & Command confirmed in $<$ 3~s & Room node response ranged from 0.7 to 2.1~s. The relay path through CoreIOT took 0.60 to 0.61~s in four trials. & Met \\ \hline
+O4 & Telegram alert in $<$ 10~s & Heat alert after 1.0~s (\clipref{02}). SOS message 0.6~s after CoreIOT received the event (\clipref{08}), but one of two observed SOS events produced no message. & Partial \\ \hline
 O5 & Local control without Internet & The actuator access point and local caregiver interface are shown in \clipref{03}. & Met \\ \hline
 O6 & AI recall $\geq$ 0.8, precision $\geq$ 0.7 & Recall 0.89, precision 0.80 on synthetic test data & Met (synthetic) \\ \hline
-O7 & OTA update from version 1.0 to 1.1 & The laboratory record and \clipref{09} document the version change. The update duration was not measured. & Functional \\ \hline
+O7 & OTA update from version 1.0 to 1.1 & The laboratory record and \clipref{10} document the version change. Two updates took 2~min 42~s and 3~min 45~s. & Met \\ \hline
 \end{longtable}}
 
-The laboratory results support the functional operation of the prototype. The latency targets for the full relay command path and Telegram notification remain unverified. Synthetic model scores and the radio counters should be interpreted within the stated test conditions.
+The laboratory results support the functional operation of the prototype. The command, heat response and heat alert targets were met in the recorded trials. SOS delivery needs more work, because one event raised the alarm without a Telegram message. Synthetic model scores and the radio counters should be interpreted within the stated test conditions.
 
 \textbf{Problems found during testing and how we fixed them.}
 \begin{itemize}

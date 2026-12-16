@@ -25,9 +25,9 @@ The YoloUNO room node publishes sensor readings to CoreIOT. The Python gateway c
 | Python gateway (T08, T10, T15) | Integrates CoreIOT with the actuator, serves the caregiver interface and runs the scripted morning scenarios. |
 | Routine anomaly detector (T09) | Evaluated on 30 labelled synthetic days. See the [confusion matrix and scores](ai/results/metrics.md). |
 | Firmware (T06, T07, T14) | The room, bridge and actuator nodes were integrated in the lab. The demo includes local relay control and the OTA update from version 1.0 to 1.1. |
-| Validation | CI runs gateway tests and firmware builds. Chapter 4 records the measurements available from the lab and the timing targets that still need repeated trials. |
+| Validation | CI runs gateway tests and firmware builds. Chapter 4 reports the measured timings; the raw timestamps are in [timing-evidence.md](docs/lab/timing-evidence.md). |
 
-[Full demo video (9:17)](https://drive.google.com/file/d/1abBJgxSC58GHEjMR8R9LISW5dvv1QxET/view) · [Video chapters and timestamps](report/backmatter/appendix.tex#L129)
+[Full demo video (10:27)](https://drive.google.com/file/d/1uN_J0CmuuTJr68BhYlEXMDURQmIvdVKz/view) · [Video chapters and timestamps](report/backmatter/appendix.tex#L129)
 
 ## Run the system
 

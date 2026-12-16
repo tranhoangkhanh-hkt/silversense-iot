@@ -38,6 +38,7 @@ The implementation addresses T06 to T15 and N01. The technology assessment ident
 \begin{itemize}
   \item \textbf{Synthetic training data.} The anomaly model learned from 30 generated days that follow one invented routine. Real people are less regular, and we do not know how many false alarms the model would raise in a real home.
   \item \textbf{Scale of testing.} One room, one resident, a few hours of testing per lab session. There was no full day run, no test with two people in the room (the PIR cannot tell them apart), and no range test for ESP NOW beyond one table.
+  \item \textbf{Few timing trials.} The timings in Table~\ref{tab:results} rest on one to four trials each. One SOS event raised the alarm on CoreIOT without a Telegram message, and nothing in the system noticed.
   \item \textbf{Radio test conditions.} The MAC acknowledgement counters in Table~\ref{tab:results} include periods when the actuator had no power. Receiver logs would be needed to estimate application delivery.
   \item \textbf{Bathroom sensing.} An ultrasonic sensor at the door detects that \emph{something} is within 50~cm; a towel or an open door can look like a person.
   \item \textbf{Dependence on the cloud.} The room node, the rule chains and the alarms need CoreIOT. Without Internet only the relays can be controlled locally; no alarm reaches the family.
@@ -51,6 +52,7 @@ The implementation addresses T06 to T15 and N01. The technology assessment ident
 \begin{itemize}
   \item Collect a few weeks of real data from a volunteer household (with consent) and retrain the baseline per time of day; separate short toilet visits from showers to remove the false alarms we saw.
   \item Move the alarm rules for SOS and the bathroom to the gateway as well, so a local siren or a call over the mobile network still works when the Internet is down.
+  \item Check the answer of the Telegram call in the rule chain and send an SOS message again until it is confirmed.
   \item Run a controlled radio test at several distances. Match sequence numbers and timestamps at the sender and receiver to measure application delivery.
   \item Replace the ultrasonic sensor with a mmWave presence sensor, and evaluate whether it can detect a stationary person.
   \item Add login to the caregiver page, individual family customer accounts instead of the public link, and a watchdog that restarts the bridge if its counter line stops.
