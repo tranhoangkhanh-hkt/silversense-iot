@@ -13,18 +13,28 @@ CoreIOT dashboard (public link) & \DashboardURL \\ \hline
 
 \vspace{0.8cm}
 \frontheading{TASK ASSIGNMENT TABLE}
-The task codes (K, H, Y) are the work items of the team plan in \code{docs/PLAN.md}. The repository history provides a record of implementation activity.
+\label{sec:contributions}
+\newcommand{\memberhistory}[2]{\href{https://github.com/tranhoangkhanh-hkt/silversense-iot/commits/main/?author=#1}{\textcolor{ssTeal}{#2}}}
+\newcommand{\workexample}[2]{\href{https://github.com/tranhoangkhanh-hkt/silversense-iot/commit/#1}{\textcolor{ssTeal}{\texttt{#2}}}}
+The proposed shares give each member equal credit for the project. Names link to GitHub histories and commit identifiers link to individual changes.
 
 {\tablefont
-\begin{tabularx}{\textwidth}{|Q{0.9cm}|P{2.9cm}|Q{2.1cm}|L|Q{1.5cm}|}
+\begin{tabularx}{\textwidth}{|Q{0.8cm}|P{3.1cm}|Q{1.9cm}|L|Q{1.6cm}|}
 \hline
-\thc{No.} & \thc{Full name} & \thc{Student ID} & \thc{Assigned tasks} & \thc{Share} \\ \hline
-1 & Trần Hoàng Khánh (team lead, integrator) & 2352533 &
-Interface contracts; CoreIOT devices, profiles, dashboard and public link (T11); both rule chains (T12); alarms and Telegram alerts (T13); Python gateway with Gateway API, scheduler and virtual clock (T08, T15); caregiver web UI and demo panel (T10); routine anomaly detection (T09); LLM Telegram assistant (N01); CI pipeline; lab integration and demo script & 100\% \\ \hline
-2 & Võ Quang Huy & 2352416 &
-Room node firmware on YoloUNO: DHT20, light, PIR, ultrasonic, IR remote, LCD, NeoPixel, servo, PWM fan, RPC handlers, LCD clock (H1--H5); OTA client and the 1.0/1.1 builds (T14, H6); lab tools (I2C scanner, GPIO finder, IR dump); GPIO verification and initial hardware checks at the lab & 100\% \\ \hline
-3 & Trần Thanh Như Ý & 2353370 &
-Actuator node on YD-ESP32-C3: relays, buttons, SoftAP web page (T07); bridge node on ESP32-C6; ESP NOW link with ACK and retry (T06); serial fallback; relay polarity correction after laboratory testing; physical model, video recording and editing & 100\% \\ \hline
+\thc{No.} & \thc{Full name} & \thc{Student ID} & \thc{Assigned tasks and evidence} & \thc{Share} \\ \hline
+1 & \memberhistory{tranhoangkhanh-hkt}{Trần Hoàng Khánh} (team lead) & 2352533 &
+Implemented the gateway and CoreIOT synchronisation (T08, T15), anomaly detection (T09), caregiver interface (T10), dashboard, rules and alerts (T11 to T13), and Telegram assistant (N01). Coordinated integration, automated builds, the demonstration and report assembly.\par
+Gateway \workexample{6ced3e6602de54ee6e20fc6352e2d745e6e68715}{6ced3e6}, AI \workexample{da0ff824ccc9e0187706393b6431e4d1c0d001a2}{da0ff82}, report \workexample{9de21289aecccbac132a5fe27788fdae6ff8e881}{9de2128}.
+& $33\frac{1}{3}\%$ \\ \hline
+2 & \memberhistory{Huyhuy225}{Võ Quang Huy} & 2352416 &
+Developed the YoloUNO firmware for sensing, remote input, display and fan control. Wrote diagnostic tools, checked wiring and implemented OTA updates (T14). Revised the report, references and evidence index.\par
+Telemetry \workexample{8914bf032385595c2d89a21af0ca26a37060c2aa}{8914bf0}, OTA \workexample{a274a2a39543ca13693d4f5b56baecbf7200b9c4}{a274a2a}, report \workexample{c68d5803ebdb75cf72c00356e2e3992ec8c43252}{c68d580}.
+& $33\frac{1}{3}\%$ \\ \hline
+3 & \memberhistory{gutjmosnin}{Trần Thanh Như Ý} & 2353370 &
+Implemented the actuator and bridge firmware, wireless communication and retries (T06), the local web interface (T07), buttons and relay control. Corrected the relay polarity after testing. Prepared the physical model and recorded and edited the demonstration.\par
+Firmware \workexample{26006f7619c70bd0c9841e3a102aa80d8b0a3184}{26006f7}, relay correction \workexample{e4cf63bf3f248bb88d6815f8273970b6a3c771fd}{e4cf63b}.
+& $33\frac{1}{3}\%$ \\ \hline
+\multicolumn{4}{|r|}{\textbf{Total}} & \textbf{100\%} \\ \hline
 \end{tabularx}}
 
 \clearpage
