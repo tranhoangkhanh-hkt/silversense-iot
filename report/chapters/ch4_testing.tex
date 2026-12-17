@@ -154,13 +154,13 @@ The timings come from one to four trials per metric on one hotspot, so they show
 O1 & Three ESP32 boards and a PC gateway working together & Room node direct, actuator through bridge and gateway; all scenes run with the three boards & Met \\ \hline
 O2 & Telemetry every 10~s, events on change & Dashboard and gateway logs show periodic readings and event updates. The observed 1 to 3~s event interval is an informal observation. & Functional \\ \hline
 O3 & Command confirmed in $<$ 3~s & Room node response ranged from 0.7 to 2.1~s. The relay path through CoreIOT took 0.60 to 0.61~s in four trials. & Met \\ \hline
-O4 & Telegram alert in $<$ 10~s & Heat alert after 1.0~s (\clipref{02}). SOS message 0.6~s after CoreIOT raised the alarm (\clipref{08}); the time from the button was not isolated. & Met \\ \hline
+O4 & Telegram alert in $<$ 10~s & Heat alert after 1.0~s (\clipref{02}). SOS message 0.6~s after CoreIOT raised the alarm (\clipref{08}); from the button itself only a range of 2.6 to 12.3~s is known. & Partially verified \\ \hline
 O5 & Local control without Internet & The actuator access point and local caregiver interface are shown in \clipref{03}. & Met \\ \hline
 O6 & AI recall $\geq$ 0.8, precision $\geq$ 0.7 & Recall 0.89, precision 0.80 on synthetic test data & Met (synthetic) \\ \hline
-O7 & OTA update from version 1.0 to 1.1 & The laboratory record and \clipref{10} document the version change. Two updates took 2~min 42~s and 3~min 45~s. & Met \\ \hline
+O7 & OTA update from version 1.0 to 1.1 & The laboratory record and \clipref{10} document the version change. Both updates succeeded, in 2~min 42~s and 3~min 45~s; the separate 3~min time target was met in one of the two. & Met \\ \hline
 \end{longtable}}
 
-The laboratory results support the functional operation of the prototype. The command, heat response and alert targets were met in the recorded trials. The time from the SOS button to the phone needs a separate test. Synthetic model scores and the radio counters should be interpreted within the stated test conditions.
+The laboratory results support the functional operation of the prototype. The command and heat response targets were met in the recorded trials. The 10~s alert target was met when counted from the first hot sample or from the SOS event at CoreIOT, with one trial each. It is not verified for the whole path from the SOS button to the phone. Synthetic model scores and the radio counters should be interpreted within the stated test conditions.
 
 \textbf{Problems found during testing and how we fixed them.}
 \begin{itemize}

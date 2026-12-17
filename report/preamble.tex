@@ -8,13 +8,14 @@
 
 \usepackage{fontspec}
 % Windows fonts when available; on Linux (Overleaf, Prism) fall back to the
-% TeX Live look-alikes: TeX Gyre Termes for Times, DejaVu Sans Mono for Consolas.
+% TeX Live look-alike TeX Gyre Termes.
 \IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{%
   \setmainfont{texgyretermes}[Extension=.otf, UprightFont=*-regular,
     BoldFont=*-bold, ItalicFont=*-italic, BoldItalicFont=*-bolditalic]}
-\IfFontExistsTF{Consolas}{\setmonofont{Consolas}[Scale=0.85]}{%
-  \setmonofont{DejaVuSansMono}[Extension=.ttf, Scale=0.8,
-    BoldFont=*-Bold, ItalicFont=*-Oblique, BoldItalicFont=*-BoldOblique]}
+% Code font: not Consolas. It draws "-" and U+2010 with one glyph, so commands copied
+% from the PDF came out with U+2010 and failed in a terminal.
+\setmonofont{DejaVuSansMono}[Extension=.ttf, Scale=0.77,
+  BoldFont=*-Bold, ItalicFont=*-Oblique, BoldItalicFont=*-BoldOblique]
 \usepackage{polyglossia}
 \setdefaultlanguage{english}
 
@@ -143,6 +144,11 @@
   \def\UrlBreaks{\do\/\do\_\do\,\do\:\do\.\do\-\do\}\do\=}\def\UrlBigBreaks{}}
 \DeclareRobustCommand{\code}[1]{\expandafter\codeurl\expandafter{\detokenize{#1}}}
 \setlength{\emergencystretch}{2.5em}
+% break the page before a heading that would not fit, so its link target stays on the same page
+\usepackage{needspace}
+\usepackage{etoolbox}
+\pretocmd{\section}{\Needspace*{4\baselineskip}}{}{}
+\pretocmd{\subsection}{\Needspace*{4\baselineskip}}{}{}
 % yellow fill-in, like the [placeholders] in the Word template
 \newcommand{\fillin}[1]{\colorbox{yellow}{\textcolor{ssRed}{#1}}}
 % Direct Google Drive links used in the evidence tables and video index.

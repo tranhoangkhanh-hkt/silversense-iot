@@ -9,6 +9,7 @@
 *.toc
 *.xdv
 *.synctex.gz
+*.synctex(busy)
 # resized photo copies, regenerate with: python report/shrink_figures.py
 figures-small/
 # the compiled PDF is submitted separately as [ClassCode]_[GroupCode]_IoTReport.pdf

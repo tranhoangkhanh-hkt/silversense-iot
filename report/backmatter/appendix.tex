@@ -6,6 +6,9 @@
 \renewcommand{\thesection}{\Alph{section}}
 \setcounter{table}{0}
 \renewcommand{\thetable}{\Alph{section}.\arabic{table}}
+% own link targets: without these, A/B/C share the targets of sections 6.1/6.2/6.3
+\renewcommand{\theHsection}{appendix.\Alph{section}}
+\renewcommand{\theHtable}{appendix.\Alph{section}.\arabic{table}}
 
 \section{Interface Contract}
 \label{app:contract}
@@ -126,6 +129,7 @@ The ESP NOW payload is the same JSON line without the newline. Both boards use W
 
 
 \clearpage
+\setcounter{table}{0}
 \section{Index of Demonstration Evidence}
 \label{sec:video-evidence}
 The full demo video (\VideoURL) runs 10 minutes 27 seconds and has ten parts in the order of the technology elements. Each part also exists as a separate file in the \VideoFolderURL. Every part opens with a title card that quotes the assignment requirement for each element it covers, followed by one sentence on how the clip shows it; a label in the lower left corner keeps the element codes visible while the clip plays. Times in the second column are positions inside the part file; the third column gives where the part starts in the full video. Parts~04 and~05 use scripted inputs and show a normal morning followed by one with alerts. The separate files of Parts~01 to~05 have shorter title cards than the full video, and Part~04 plays the waiting time before 07:00 three times faster, as the label on screen says.
